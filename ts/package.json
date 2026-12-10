@@ -26,7 +26,8 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.ts",
     "eval:real": "npm run build && node --test eval/real-world-eval.ts",
-    "eval:hf": "npm run build && node --test eval/hf-datasets-eval.ts"
+    "eval:hf": "npm run build && node --test eval/hf-datasets-eval.ts",
+    "postbuild": "chmod +x dist/cli.js"
   },
   "engines": {
     "node": ">=18"

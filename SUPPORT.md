@@ -1,7 +1,17 @@
-# Support
+# Support and community
 
-- **Questions and ideas:** open a [Discussion](https://github.com/shubhamcodess/qfl/discussions).
-- **Bugs and feature requests:** use the issue templates.
-- **Security:** [SECURITY.md](SECURITY.md).
+## Where to ask
 
-`qfl` is maintained on a best-effort basis.
+| Need | Best channel |
+|---|---|
+| Usage question, architecture idea, or design discussion | [GitHub Discussions](https://github.com/shubhamcodess/qfl/discussions) |
+| Reproducible defect or feature request | [GitHub Issues](https://github.com/shubhamcodess/qfl/issues) |
+| Security vulnerability | Private reporting process in [SECURITY.md](SECURITY.md) |
+| Contribution workflow | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Digest semantics | [SPEC.md](SPEC.md) |
+
+## Helpful issue details
+
+For a faster answer, include your qfl version, Node.js version, a minimal schema, a sanitized call sequence, expected behavior, and the digest you received. Do not paste credentials, customer data, or raw sensitive tool output.
+
+qfl is maintained on a best-effort basis. Community contributions and well-scoped reproductions are welcome.

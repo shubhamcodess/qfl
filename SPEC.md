@@ -1,11 +1,12 @@
-# QFL Digest Format v0.1
+# qfl execution digest specification · v0.1
 
-The execution digest is a short text report, produced by a runtime that wraps an
-agent's tool calls, describing every response that was silently incomplete or
-inconsistent. This spec is language-agnostic; `@qfl/core` (TypeScript) is the current
-implementation, and `spec/fixtures.json` pins the expected output byte for byte.
+> **Status:** normative for compatible renderers · **Reference implementation:** `@qfl/core`
 
-## 1. Inputs
+The execution digest is a short, runtime-produced report describing tool responses that were incomplete or inconsistent without necessarily causing an error. It is designed to be appended to an agent's execution context without echoing raw tool-supplied text.
+
+This specification is language-agnostic. The TypeScript implementation is in `ts/`; `spec/fixtures.json` pins the expected v0.1 output byte-for-byte. For integration context, read the [README](README.md) and [architecture guide](docs/ARCHITECTURE.md).
+
+## 1. Inputs and declarations
 
 ### 1.1 Tool schema
 

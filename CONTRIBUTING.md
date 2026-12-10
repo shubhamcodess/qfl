@@ -1,8 +1,17 @@
-# Contributing
+# Contributing to qfl
 
-Thanks for helping improve `qfl`.
+Thanks for helping make tool-calling agents easier to trust. qfl is intentionally small and format-driven: a focused change, a clear test, and an accurate documentation update are more valuable than broad refactors.
 
-## Setup
+## Before you begin
+
+- Use [GitHub Discussions](https://github.com/shubhamcodess/qfl/discussions) for design questions and ideas.
+- Use the issue templates for reproducible bugs and feature requests.
+- Do **not** report security issues publicly; follow [SECURITY.md](SECURITY.md).
+- Read [SPEC.md](SPEC.md) before changing digest behavior. The output format is a compatibility contract.
+
+## Local setup
+
+The supported development and CI baseline is Node.js 20 or newer.
 
 ```bash
 git clone https://github.com/shubhamcodess/qfl
@@ -12,37 +21,56 @@ npm run build
 npm test
 ```
 
-Node 20+ is required (Node 24 runs the TypeScript test files directly).
+## Verify your change
 
-## What runs before a PR is merged
+Run the relevant checks from `ts/` before opening a pull request:
 
 ```bash
-cd ts
-npm test          # format fixtures + the paper corpus
-npm run eval:real # real API snapshots
-npm run eval:hf   # HuggingFace-backed eval
+npm test          # build + golden fixtures + paper corpus
+npm run eval:real # replay real-world snapshots with seeded faults
+npm run eval:hf   # replay Hugging Face-backed fixtures with seeded faults
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same on every push and pull request.
+The GitHub Actions matrix runs build, tests, and both evaluation commands on Node.js 20, 22, and 24. Evaluation outputs are uploaded as CI artifacts.
 
-## Changing behaviour
+## Change the right contract
 
-The digest format is a contract (`SPEC.md`). If your change affects output:
+### Digest rendering or detection behavior
 
-1. Update `SPEC.md` in the same PR.
-2. Update `spec/fixtures.json` and explain in the PR why the expected output changes.
-3. Keep the paper corpus passing (`npm test`).
+If a change can alter the digest:
 
-Changes that add new checks should come with a fixture that fails before the
-change and passes after.
+1. Update [SPEC.md](SPEC.md) in the same pull request.
+2. Add or update an exact golden case in `spec/fixtures.json`.
+3. Make sure the fixture fails before the implementation change and passes after it.
+4. Explain the intentional output change in the pull request description.
 
-## Style
+### Evaluation data or seeded faults
 
-- Small, focused PRs with a clear description.
-- TypeScript strict mode, no new runtime dependencies unless justified.
-- Every seeded fault in an eval must be asserted to actually change its input.
+- Keep the source data and the seeded fault distinct in code and prose.
+- Assert that a seeded fault actually changes the input it targets.
+- Do not describe seeded-fault results as production performance.
+- Update [docs/EVALS.md](docs/EVALS.md) if scope, inputs, or claims change.
 
-## Reporting bugs
+### Public APIs and documentation
 
-Use the issue templates (`.github/ISSUE_TEMPLATE/`). For security issues, do
-**not** open an issue -- see [SECURITY.md](SECURITY.md).
+- Keep examples aligned with the exports in `ts/src/index.ts` and `ts/src/mcp.ts`.
+- Document compatibility-impacting changes in [CHANGELOG.md](CHANGELOG.md).
+- Prefer links and runnable, minimal examples over vague prose.
+
+## Code expectations
+
+- Keep TypeScript strict and dependency-light.
+- Preserve the guard's non-invasive behavior: qfl observes results but does not alter a handler's return value.
+- Treat all tool-supplied text as untrusted. Do not introduce a rendering path that echoes it into the digest.
+- Keep pull requests focused; separate refactors from behavior changes where possible.
+
+## Pull request checklist
+
+Before requesting review, confirm:
+
+- [ ] `npm test` passes.
+- [ ] Relevant evaluation commands pass.
+- [ ] Digest behavior changes include spec and fixture updates.
+- [ ] Documentation and changelog updates are included where needed.
+- [ ] New checks include a focused regression case.
+- [ ] Seeded faults, if changed, are asserted to mutate their inputs.

@@ -1,0 +1,62 @@
+{
+  "generated": "2026-12-10T05:44:26.912Z",
+  "sources": {
+    "responses": "ScaleAI/MCP-Atlas (HF), tool outputs extracted from agent trajectories",
+    "schemas": "gorilla-llm/Berkeley-Function-Calling-Leaderboard (HF), v3 function definitions"
+  },
+  "tools": [
+    "airtable_search_records",
+    "airtable_list_bases"
+  ],
+  "real_rows_used": 7,
+  "rows_dropped_for_schema_homogeneity": 567,
+  "detectable_faults": 7,
+  "detected": 7,
+  "detection_rate": 1,
+  "blind_spot_faults": 0,
+  "false_alarms_on_blind_spots": 0,
+  "outcomes": [
+    {
+      "tool": "airtable_search_records",
+      "fault": "trunc",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_search_records",
+      "fault": "empty",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_search_records",
+      "fault": "dup",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_search_records",
+      "fault": "rename",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_search_records",
+      "fault": "null",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_list_bases",
+      "fault": "trunc",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "tool": "airtable_list_bases",
+      "fault": "empty",
+      "flagged": true,
+      "expected": true
+    }
+  ]
+}

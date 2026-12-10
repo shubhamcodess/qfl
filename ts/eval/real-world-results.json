@@ -1,0 +1,86 @@
+{
+  "generated": "2026-12-10T05:44:26.003Z",
+  "sources": [
+    "openlibrary",
+    "pokeapi"
+  ],
+  "detectable_faults": 10,
+  "detected": 10,
+  "detection_rate": 1,
+  "blind_spot_faults": 2,
+  "false_alarms_on_blind_spots": 0,
+  "results": [
+    {
+      "source": "openlibrary",
+      "fault": "trunc",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "openlibrary",
+      "fault": "empty",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "openlibrary",
+      "fault": "rename",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "openlibrary",
+      "fault": "null",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "openlibrary",
+      "fault": "dup",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "openlibrary",
+      "fault": "scale",
+      "flagged": false,
+      "expected": false
+    },
+    {
+      "source": "pokeapi",
+      "fault": "trunc",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "pokeapi",
+      "fault": "empty",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "pokeapi",
+      "fault": "rename",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "pokeapi",
+      "fault": "null",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "pokeapi",
+      "fault": "dup",
+      "flagged": true,
+      "expected": true
+    },
+    {
+      "source": "pokeapi",
+      "fault": "scale",
+      "flagged": false,
+      "expected": false
+    }
+  ]
+}

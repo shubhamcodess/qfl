@@ -1,0 +1,19 @@
+name: Feature request
+description: A new check, adapter or capability
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: If it changes the digest output, note that SPEC.md and fixtures must be updated.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

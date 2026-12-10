@@ -1,13 +1,12 @@
 <div align="center">
 
-<img src="assets/hero.svg" alt="qfl: quiet-fault lint for tool-calling agents" width="880"/>
+<img src="assets/hero.svg" alt="Tool responses pass through qfl's guard, which emits an injection-safe digest of anomalies" width="880"/>
 
-<h1>qfl</h1>
+# qfl
 
-<p><strong>Quiet-fault lint for tool-calling agents.</strong><br/>
-Declare what your tools promise. Get an injection-safe digest of every response that was silently wrong.</p>
+**Quiet-fault lint for tool-calling agents.** Declare what your tools promise;
+get an injection-safe digest of every response that was silently wrong.
 
-[![CI](https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml/badge.svg)](https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-brightgreen)](https://nodejs.org)
 [![Digest format](https://img.shields.io/badge/digest%20format-v0.1-informational)](SPEC.md)

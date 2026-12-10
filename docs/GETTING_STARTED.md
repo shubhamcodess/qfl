@@ -1,0 +1,146 @@
+# Getting started with qfl
+
+This guide takes you from an ordinary paginated tool handler to an execution digest your agent can use at the end of a run.
+
+## Prerequisites
+
+- Node.js 20 or newer
+- An ESM TypeScript or JavaScript project
+- Tool handlers that return JSON-like objects synchronously
+
+Install the package:
+
+```bash
+npm install @qfl/core
+```
+
+## The minimum response contract
+
+qfl observes tool **responses**. For a list-style endpoint, declare:
+
+- `id`: the item property that identifies a row; defaults to `id`
+- `fields`: item fields and their expected types
+- `filters`: request arguments that distinguish one result set from another
+- `envelope`: accepted response properties; defaults to `items`, `page`, `has_more`, and `total_count`
+
+```ts
+import { DigestGuard } from "@qfl/core";
+
+const guard = new DigestGuard({
+  list_invoices: {
+    id: "invoice_id",
+    filters: ["customer_id", "status"],
+    fields: {
+      invoice_id: { type: "str" },
+      customer_id: { type: "str" },
+      status: { type: "str", enum: ["open", "paid", "void"] },
+      amount_cents: { type: "int" },
+    },
+  },
+});
+```
+
+The allowed field types are `str`, `num`, `int`, `bool`, and `any`. A field with no `type` accepts any non-null value. See [SPEC.md](../SPEC.md#11-tool-schema) for the exact rules.
+
+## Wrap before registering or exposing a tool
+
+qfl must wrap the exact handlers the agent will call:
+
+```ts
+const tools = guard.wrap({
+  list_invoices: ({ customer_id, status, page = 1 } = {}) =>
+    billingClient.invoices.list({ customer_id, status, page }),
+});
+
+// Use `tools.list_invoices`, not `billingClient.invoices.list`, in the agent runtime.
+const pageOne = tools.list_invoices({ customer_id: "cus_123", status: "open", page: 1 });
+const pageTwo = tools.list_invoices({ customer_id: "cus_123", status: "open", page: 2 });
+```
+
+The wrapper returns exactly what the original handler returned. If qfl cannot inspect a response, it records a safe note instead of interrupting the handler path.
+
+## Render once, after the execution
+
+After the agent has performed the related calls, render the digest and append it to the model-visible execution result:
+
+```ts
+import { renderDigest } from "@qfl/core";
+
+const digest = renderDigest(guard.stats);
+agentContext.append(digest);
+```
+
+Do not generate a digest only before the agent starts: it summarizes observations made during the run.
+
+## Keep unrelated queries separate
+
+qfl groups observations by tool name plus the declared `filters`. Include every argument that changes the logical result set in `filters`:
+
+```ts
+const guard = new DigestGuard({
+  search_orders: {
+    filters: ["account_id", "query", "status"],
+    fields: { id: { type: "str" }, status: { type: "str" } },
+  },
+});
+```
+
+Start a fresh collection before an unrelated agent task:
+
+```ts
+guard.reset();
+```
+
+## Run a recording through the CLI
+
+The CLI accepts a schema JSON document and an ordered list of recorded calls.
+
+`schema.json`:
+
+```json
+{
+  "search_customers": {
+    "id": "id",
+    "filters": ["region"],
+    "fields": {
+      "id": { "type": "str" },
+      "region": { "type": "str", "enum": ["North", "South"] }
+    }
+  }
+}
+```
+
+`calls.json`:
+
+```json
+[
+  {
+    "tool": "search_customers",
+    "args": { "region": "North", "page": 1 },
+    "response": {
+      "items": [{ "id": "c_01", "region": "North" }],
+      "page": 1,
+      "has_more": false,
+      "total_count": 1
+    }
+  }
+]
+```
+
+Run it:
+
+```bash
+qfl check --schema schema.json --calls calls.json
+```
+
+Add `--json` when a program needs a JSON envelope around the digest:
+
+```bash
+qfl check --schema schema.json --calls calls.json --json
+```
+
+## Next steps
+
+- Follow [Integration guide](INTEGRATION.md) for library, MCP-style, and replay patterns.
+- Read [Architecture](ARCHITECTURE.md) to understand state boundaries and safety properties.
+- Treat [SPEC.md](../SPEC.md) as the canonical output contract when building compatible tooling.

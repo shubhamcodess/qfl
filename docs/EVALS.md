@@ -1,46 +1,76 @@
-# Evals
+# Evaluation methodology
 
-Every number in the README comes from a command in this repository. Results are
-written to JSON next to each eval.
+qfl's claims are intentionally scoped to reproducible repository commands. The suites evaluate whether the guard detects **seeded, schema-detectable faults** in fixed inputs; they do not measure production incident rates or establish that every tool response is correct.
 
-## 1. Format conformance -- `ts/test/conformance.test.ts`
+## Run the suite
 
-11 golden cases in `spec/fixtures.json`, one per anomaly type (clean, row-count
-mismatch, unfetched page, duplicate ids, missing / null / wrong-type fields,
-enum violation, undeclared item field, undeclared envelope field, filter label).
-Each case is a schema plus a sequence of calls with canned responses; the
-implementation must render the exact expected digest.
+From `ts/`:
 
-## 2. Paper corpus -- `ts/test/paper-corpus.test.ts`
+```bash
+npm test          # build + format fixtures + paper corpus
+npm run eval:real # real API snapshots with seeded faults
+npm run eval:hf   # Hugging Face-backed recordings with seeded faults
+```
 
-The 24 cases from the paper (8 clean, 16 faulty) as static data
-(`spec/paper_corpus.json`, 296 calls). The guard must flag all 16 faulty cases
-and clear all 8 clean ones.
+The two evaluation commands write JSON results alongside their sources:
 
-## 3. Real-world eval -- `ts/eval/real-world-eval.ts`
+- `ts/eval/real-world-results.json`
+- `ts/eval/hf-datasets-results.json`
 
-Snapshots of real paginated API responses (Open Library, PokeAPI; three pages
-each) replayed with six seeded quiet faults. Every fault is asserted to change
-the response it targets. A schema-consistent value change (`scale`) is expected
-to be *undetected* and is asserted as such rather than counted as a success.
+GitHub Actions runs the suite on Node.js 20, 22, and 24 and uploads those files as artifacts.
 
-## 4. HuggingFace-backed eval -- `ts/eval/hf-datasets-eval.ts`
+## 1. Format conformance
 
-- **Responses:** real MCP tool outputs from
-  [ScaleAI/MCP-Atlas](https://huggingface.co/datasets/ScaleAI/MCP-Atlas),
-  extracted from agent trajectories (2,423 calls, 106 tools; a trimmed extract is
-  committed).
-- **Schema vocabulary:** checked against the type names declared by 642 real
-  function definitions in
-  [BFCL v3](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard).
-- **Scope:** the tools whose real rows are homogeneous across calls (Airtable
-  search records: 616 rows; list bases: 52 rows). Other sampled APIs return
-  per-row optional fields, which the guard correctly flags -- making them
-  unsuitable as a clean baseline, so they are excluded rather than massaged.
+**Source:** `ts/test/conformance.test.ts`
+**Data:** `spec/fixtures.json`
 
-## Honest caveats
+Eleven golden cases pin the execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, and filter labels.
 
-- Faults are **seeded into real data**; the data is real, the faults are not.
-  Phrase results as "real tool outputs with seeded quiet faults".
-- Tools with a single page or no numeric field skip faults that cannot apply.
-- The paper's models were small (3.2B-8.0B), run locally, on synthetic data.
+This suite protects output compatibility. A behavior or wording change is not complete until its expected fixture and [SPEC.md](../SPEC.md) change together.
+
+## 2. Paper corpus
+
+**Source:** `ts/test/paper-corpus.test.ts`
+**Data:** `spec/paper_corpus.json`
+
+The corpus contains 24 static cases from the companion research harness: 8 clean and 16 faulty, comprising 296 calls. The test requires every faulty case to produce an anomaly and every clean case to finish with `No anomalies detected.`
+
+## 3. Real-world API snapshots
+
+**Source:** `ts/eval/real-world-eval.ts`
+**Data:** `spec/real_world/`
+
+This suite replays snapshots from Open Library and PokeAPI, with three pages per selected endpoint. It then injects six controlled quiet-fault types. Each injected fault is asserted to change the response it targets.
+
+A schema-consistent value change (`scale`) is deliberately expected to remain undetected. That result is a boundary demonstration, not a failure hidden from the score.
+
+## 4. Hugging Face-backed recordings
+
+**Source:** `ts/eval/hf-datasets-eval.ts`
+**Data:** `spec/hf/`
+
+The suite uses a committed extract of real MCP tool outputs from [ScaleAI/MCP-Atlas](https://huggingface.co/datasets/ScaleAI/MCP-Atlas), sourced from agent trajectories: 2,423 calls across 106 tools in the underlying extract. Its schema vocabulary is checked against type names declared by 642 function definitions in [BFCL v3](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard).
+
+The evaluation scope is limited to outputs with homogeneous rows across calls: Airtable search records (616 rows) and list-bases results (52 rows). Other sampled APIs contain genuinely optional per-row fields, which the guard correctly flags under a strict schema and are therefore excluded from the clean baseline rather than normalized away.
+
+## How to state results accurately
+
+Use language such as:
+
+> “On fixed snapshots of real tool outputs with seeded quiet faults, qfl flagged the schema-detectable cases in this repository's evaluation suite.”
+
+Avoid claims such as:
+
+- “qfl catches all tool failures.”
+- “qfl prevents hallucinations.”
+- “The results are production accuracy or incident-rate measurements.”
+- “A clean digest proves the underlying data is true.”
+
+## Limitations
+
+- Seeded faults are controlled perturbations; the source data is real, but the faults are not observed production failures.
+- Tools with a single page or no numeric field cannot exercise every fault type.
+- The companion paper evaluated four small local models (3.2B–8.0B) on synthetic tasks and faults; it did not evaluate frontier models.
+- Schema-compliant but semantically wrong values are outside qfl's detection model.
+
+For the mapping between the research artifact and this package, read [Research notes](RESEARCH.md).

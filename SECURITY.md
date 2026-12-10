@@ -1,36 +1,45 @@
-# Security Policy
+# Security policy
+
+qfl is designed to make one agent boundary safer: the summary of tool results that reaches a model. It is not a complete security boundary for an agent system.
 
 ## Supported versions
 
-| Version | Supported |
+| Version | Support status |
 |---|---|
-| 0.1.x   | yes       |
+| `0.1.x` | Supported |
+| Earlier versions | Unsupported |
 
-## Reporting a vulnerability
+## Report a vulnerability privately
 
-Please **do not** open a public issue. Report privately via
-[GitHub Security Advisories](https://github.com/shubhamcodess/qfl/security/advisories/new)
-or email the maintainer (address on the [@shubhamcodess](https://github.com/shubhamcodess) profile).
-You can expect an acknowledgement within 72 hours and a fix or mitigation plan
-within 14 days.
+Please do **not** open a public issue for a suspected vulnerability.
 
-## Threat model
+- Open a [private GitHub Security Advisory](https://github.com/shubhamcodess/qfl/security/advisories/new), or
+- email the maintainer using the address listed on the [@shubhamcodess GitHub profile](https://github.com/shubhamcodess).
 
-`qfl` exists to keep tool output from injecting into an agent's context, so its
-own output must be safe by construction:
+Please include a clear reproduction, impact assessment, affected version, and any suggested mitigation. We aim to acknowledge reports within 72 hours and provide a fix or mitigation plan within 14 days.
 
-- The digest never includes raw tool-supplied text. Undeclared names and values
-  are rendered as `<opaque #hash, N chars>`.
-- Field names that do appear verbatim come from the *client's* schema
-  declaration, not from the tool response.
-- The guard never throws into the caller's tool path; failures are recorded as
-  notes in the digest.
+## Security properties qfl provides
 
-Known limits (see `SPEC.md` §6):
+qfl's digest renderer follows a deliberately narrow safety model:
 
-- A value that satisfies the declared schema (a plausible number of the right
-  type) is invisible to the guard.
-- The digest reports response consistency, not upstream truth.
+- It does **not** render raw tool-supplied strings into the digest.
+- Tool-provided names and values are represented as `<opaque #hash, N chars>`.
+- Names that appear plainly in field-level messages come from the consumer's declared schema, not the tool response.
+- Guard inspection failures are converted to safe notes; they are not thrown from qfl into the wrapped tool path.
+- The output format and opaque encoding are pinned by [SPEC.md](SPEC.md) and golden fixtures.
 
-`qfl` is a complementary control: it does not sandbox tool execution and does
-not replace authentication, TLS or input validation on the MCP server side.
+## Boundaries qfl does not provide
+
+qfl cannot:
+
+- verify that schema-compliant values are factually correct;
+- authenticate a tool, user, or MCP server;
+- enforce authorization or tenant isolation;
+- sanitize or sandbox tool execution;
+- replace TLS, secrets management, input validation, rate limits, audit logging, or domain-specific validation.
+
+Use qfl as one complementary control in a defense-in-depth agent system. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [SPEC.md](SPEC.md#6-known-limits) for implementation and detection boundaries.
+
+## Disclosure process
+
+After receiving a valid report, the project will investigate privately, coordinate a remedy where practical, and publish release notes or an advisory when users need to take action. Please allow reasonable time for remediation before public disclosure.

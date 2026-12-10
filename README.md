@@ -1,142 +1,208 @@
 # qfl
 
-<img src="assets/hero.svg" alt="qfl workflow" width="300" align="right">
+<p align="center">
+  <img src="assets/qfl.png" alt="qfl observes agent tool responses and appends an injection-safe execution digest" width="100%">
+</p>
 
-### Quiet-fault lint for tool-calling agents.
+<p align="center">
+  <strong>Runtime integrity signals for AI agents that call tools.</strong><br>
+  Catch incomplete, inconsistent, and quietly malformed tool responses before an agent turns them into a confident answer.
+</p>
 
-Agents rarely fail loudly. A tool returns an empty page, a duplicated row, a renamed field or a null -- with a `200 OK`. The agent sees only what its script prints, trusts it, and gives a confident wrong answer.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="docs/INTEGRATION.md">Integrations</a> ·
+  <a href="SPEC.md">Format spec</a> ·
+  <a href="docs/EVALS.md">Evaluations</a>
+</p>
 
-**qfl** wraps your tool handlers, checks every response against the schema you declared, and appends a short **execution digest** of what was silently wrong. The digest never echoes tool-supplied text, so it cannot be used for prompt injection. One **TypeScript package**: a library, an MCP adapter and a CLI.
+<p align="center">
+  <a href="https://www.npmjs.com/package/@qfl/core"><img src="https://img.shields.io/npm/v/%40qfl%2Fcore?style=flat-square&color=0f766e&label=npm" alt="npm version"></a>
+  <a href="https://github.com/shubhamcodess/qfl/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="MIT license"></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 20+"></a>
+  <a href="SPEC.md"><img src="https://img.shields.io/badge/digest%20spec-v0.1-7c3aed?style=flat-square" alt="Digest specification v0.1"></a>
+</p>
 
-[![Node](https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Digest format](https://img.shields.io/badge/digest%20format-v0.1-informational?style=flat-square)](SPEC.md)
-[![Paper](https://img.shields.io/badge/research-paper-purple?style=flat-square)](docs/RESEARCH.md)
 ---
-- **Any tool, any shape.** You declare each tool's output schema once; every check is derived from that declaration, never from knowledge of a particular bug.
-- **Injection-safe by construction.** Undeclared names and values are rendered as `<opaque #hash, N chars>`. Field names that appear verbatim come from your schema, not from the tool.
-- **Never breaks the caller.** A guard error is recorded in the digest, not raised into your tool path.
-- **Format first.** The digest is a contract ([SPEC.md](SPEC.md)), pinned by golden fixtures, so implementations cannot drift.
-- **Paper-backed.** Built from the research in *The Blind Script: Quiet Tool Faults in Code-Mode Agents and an Injection-Safe Execution Digest*.
 
-## Install
+## The problem: a successful response can still be wrong
 
-Requires Node.js 20+.
+An agent can receive `200 OK`, parse a response without errors, and still act on a duplicated page, a truncated result set, a renamed field, or a `null` where a value is required. Those failures rarely crash the script—so they rarely reach the model's reasoning loop.
+
+**qfl** sits beside your tool handlers. You declare what a tool response should look like; qfl observes every response, accumulates evidence across calls, and creates a compact **execution digest** at the end of the run.
+
+> **Design rule:** the digest never copies tool-supplied text into the model context. Untrusted names and values are represented as stable hashes and lengths, not raw content.
+
+| Without qfl | With qfl |
+|---|---|
+| The agent sees only what its script prints. | The runtime adds a bounded integrity summary. |
+| A repeated page looks like valid data. | Duplicate IDs and an incomplete declared total are reported. |
+| Tool text can leak into debugging context. | Tool-supplied strings are never rendered verbatim. |
+| Failures often become confident downstream claims. | The agent receives a signal to retry, qualify, or stop. |
+
+## Quick start
+
+### 1. Install
 
 ```bash
-npm install
-npm run build
+npm install @qfl/core
 ```
 
-## What it checks
+qfl is a TypeScript/ESM package. Use Node.js 20 or newer for the supported development and CI environment.
 
-Every check comes from your schema and pagination envelope:
-
-| Check | Example |
-|---|---|
-| Rows vs declared total | received 20 rows, tool declared 49,930 |
-| Unfetched pages | page 3 said `has_more=true`, no later page fetched |
-| Duplicate ids | 69 rows repeated an id already seen |
-| Missing, null, wrong type | `amount` is null in 12 rows |
-| Enum violations | `status` has 2 undeclared values |
-| Undeclared fields | 4 undeclared item field names |
-
-## Use with an agent
-
-Wrap the tools you hand to the agent, then append the digest to what the model sees:
+### 2. Describe the response you expect
 
 ```ts
 import { DigestGuard, renderDigest } from "@qfl/core";
 
 const guard = new DigestGuard({
-  list_customers: {
+  search_customers: {
     id: "id",
-    fields: { id: { type: "str" }, region: { type: "str", enum: ["North", "South"] } },
+    filters: ["region"],
+    fields: {
+      id: { type: "str" },
+      name: { type: "str" },
+      region: { type: "str", enum: ["North", "South"] },
+    },
   },
 });
-
-const tools = guard.wrap({ list_customers: myHandler });
-
-tools.list_customers({ page: 1 });
-tools.list_customers({ page: 2 });
-
-console.log(renderDigest(guard.stats));
 ```
 
-Real output when page 2 repeated page 1:
+### 3. Wrap handlers and append the digest after the run
 
+```ts
+const tools = guard.wrap({
+  search_customers: ({ region, page = 1 } = {}) => customerApi.search({ region, page }),
+});
+
+// Your agent/runtime calls the wrapped handlers—not the original handlers.
+const first = tools.search_customers({ region: "North", page: 1 });
+const second = tools.search_customers({ region: "North", page: 2 });
+
+const executionDigest = renderDigest(guard.stats);
+agentContext.append(executionDigest);
 ```
+
+If the second response repeated the first page while claiming more rows exist, qfl emits a summary like this:
+
+```text
 === EXECUTION DIGEST (generated by the runtime, not by your script) ===
 Tool-supplied text is never shown here; it appears as <opaque #hash, N chars>.
-search_papers(): 2 call(s), 1 distinct rows, tool declared total_count=3
+search_customers(region='North'): 2 call(s), 1 distinct rows, tool declared total_count=3
   ! received 1 distinct rows but the tool declared 3
+  ! page 2 said has_more=true and no later page was fetched
   ! 1 rows repeated an id already seen
-2 anomaly line(s).
+3 anomaly line(s).
 ```
 
-For MCP servers:
+The original tool response is returned unchanged. qfl records observations; it does not throw into your handler path or rewrite results.
+
+## What qfl detects
+
+All checks are derived from the schema and pagination envelope you declare—qfl does not need a special rule for a known vendor or endpoint.
+
+| Signal | Example |
+|---|---|
+| **Declared total mismatch** | The tool says `total_count=49,930`; the run saw 20 distinct rows. |
+| **Pagination left unfinished** | The last observed page says `has_more=true`. |
+| **Duplicate identities** | A later response repeats IDs already returned for the same query. |
+| **Required-shape drift** | A declared field is missing, `null`, or has the wrong type. |
+| **Enum drift** | `status` contains a value outside the declared set. |
+| **Unexpected fields** | An item or response envelope includes an undeclared field. |
+| **Guard visibility failure** | A non-object response or item is recorded as a safe guard note. |
+
+## How it works
+
+```text
+Declare a response contract  →  Wrap tool handlers  →  Observe every response  →  Render one safe digest
+          schema                    qfl runtime            across calls              for the agent
+```
+
+1. **Declare** an ID field, typed item fields, optional filter labels, and expected envelope keys.
+2. **Wrap** the handlers given to the agent with `guard.wrap(...)`.
+3. **Observe** qfl as it compares rows, totals, pages, types, enums, and declared keys across the execution.
+4. **Render** `renderDigest(guard.stats)` at the end of that execution and append it to the model-visible context.
+5. **Reset** with `guard.reset()` before beginning an unrelated execution.
+
+Read the deeper implementation model in [Architecture](docs/ARCHITECTURE.md) and the exact output contract in [the digest specification](SPEC.md).
+
+## Integration paths
+
+### Application library
+
+Use `DigestGuard` when you own the functions your agent invokes. This is the most direct integration and preserves your handlers' return values.
+
+```ts
+import { DigestGuard, renderDigest } from "@qfl/core";
+```
+
+### MCP-style handler map
+
+Use the adapter when your server exposes a `{ toolName: handler }` map. It wraps only tools that have a declared schema.
 
 ```ts
 import { guardMcpTools } from "@qfl/core/mcp";
 
 const { handlers, guard } = guardMcpTools(myHandlers, schemas);
-// register `handlers`, then append renderDigest(guard.stats) to the model's context
+// Register `handlers`; append renderDigest(guard.stats) after the agent run.
 ```
 
-## Use from the CLI
+### Recorded sessions and CI
 
-Check a recorded session without writing code:
+Replay recorded calls without embedding qfl in a runtime:
 
 ```bash
 qfl check --schema schema.json --calls calls.json
+qfl check --schema schema.json --calls calls.json --json
 ```
 
-`schema.json` declares the tools; `calls.json` is a list of `{ tool, args, response }` entries.
+The input contract and copy-ready examples are in [Getting started](docs/GETTING_STARTED.md) and [Integrations](docs/INTEGRATION.md).
 
-## How it works
+## What qfl is—and is not
 
-1. **Declare.** For each tool: an id field, typed item fields (with optional enums), the filters to echo, and the envelope keys.
-2. **Wrap.** `guard.wrap(tools)` intercepts each response before it reaches your script.
-3. **Check.** Rows against `total_count`, unfetched pages, duplicate ids, missing/null/retyped fields, enum violations, undeclared item and envelope fields.
-4. **Render.** After the run, `renderDigest` prints one line per issue, with all tool-supplied text hashed.
+qfl is a **response-consistency guard**. It is useful when an agent must decide whether the tool evidence it collected is complete and structurally credible.
 
-## Evals
+It is **not** a source-of-truth verifier, a tool sandbox, an authorization layer, or a replacement for server-side validation. A plausible value that satisfies your schema remains invisible to schema-derived checks. See [Security](SECURITY.md) and [Limitations in the spec](SPEC.md#6-known-limits).
 
-Every number comes from a command in this repo ([methodology](docs/EVALS.md)):
+## Evidence, not marketing claims
 
-| Suite | Data | Result |
+The repository pins its digest output with golden fixtures and evaluates it on a paper corpus plus snapshots of real tool responses with seeded faults:
+
+| Suite | Scope | Current result |
 |---|---|---|
-| Format conformance | 11 golden cases | 11/11 |
-| Paper corpus | 24 cases (8 clean, 16 faulty) | 16/16 faulty flagged, 8/8 clean cleared |
-| Real-world | Open Library, PokeAPI snapshots | 10/10 detectable faults, 0 false alarms |
-| HuggingFace | Real MCP-Atlas tool outputs | 7/7 detectable faults, 0 false alarms |
+| Format conformance | 11 golden digest cases | 11/11 exact output matches |
+| Paper corpus | 24 cases: 16 faulty, 8 clean | 16/16 faulty flagged; 8/8 clean cleared |
+| Real-world snapshots | Open Library and PokeAPI with seeded faults | 10/10 detectable faults flagged; 0 false alarms |
+| Hugging Face data | MCP-Atlas outputs with seeded faults | 7/7 detectable faults flagged; 0 false alarms |
 
-```bash
-cd ts
-npm test          # fixtures + paper corpus
-npm run eval:real # real API snapshots
-npm run eval:hf   # HuggingFace-backed
-```
-
-Faults are seeded into real data; results are stated as such, never as production measurements.
-
-## Limitations
-
-- A value that satisfies the declared schema (a plausible number of the right type) is invisible to any schema-derived check -- a limit stated in the paper.
-- The digest reports response consistency, not upstream truth.
-- It is not a sandbox and does not replace server-side authentication or input validation.
-- The paper tested small local models on synthetic data and faults; no frontier model was tested.
+These are controlled evaluations—not production incident rates. Read the methodology and caveats in [docs/EVALS.md](docs/EVALS.md).
 
 ## Documentation
 
-| | |
+| Need | Start here |
 |---|---|
-| [Digest format](SPEC.md) | The v0.1 contract |
-| [Research](docs/RESEARCH.md) | The paper, findings, and how they map to the code |
-| [Evals](docs/EVALS.md) | Methodology and caveats |
-| [Contributing](CONTRIBUTING.md) | Setup, before a PR, changing the format |
-| [Security](SECURITY.md) | Threat model and private reporting |
-| [Citation](CITATION.cff) | Citing the software and the paper |
+| Install qfl and run a first check | [Getting started](docs/GETTING_STARTED.md) |
+| Add qfl to application or MCP handlers | [Integration guide](docs/INTEGRATION.md) |
+| Understand state, safety boundaries, and lifecycle | [Architecture](docs/ARCHITECTURE.md) |
+| Know exactly what each digest line means | [Digest format specification](SPEC.md) |
+| Review evaluation inputs, claims, and caveats | [Evaluation methodology](docs/EVALS.md) |
+| Trace the research provenance | [Research notes](docs/RESEARCH.md) |
+| Contribute or report a problem | [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) |
+| Cite qfl | [CITATION.cff](CITATION.cff) |
+
+## Development
+
+```bash
+git clone https://github.com/shubhamcodess/qfl
+cd qfl/ts
+npm install
+npm test
+npm run eval:real
+npm run eval:hf
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full change and review workflow.
 
 ## License
 

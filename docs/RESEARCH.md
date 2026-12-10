@@ -1,47 +1,45 @@
-# Research
+# Research provenance
 
-`qfl` is the engineering artifact of the paper:
+qfl is the engineering artifact accompanying:
 
 > **The Blind Script: Quiet Tool Faults in Code-Mode Agents and an Injection-Safe Execution Digest**
-> Shubham Prakash, Independent Researcher, 2026
-> Paper repository: <https://github.com/shubhamcodess/codemode-quiet-faults> (`paper/main.pdf`)
+> Shubham Prakash · Independent Researcher · 2026
 
-## The problem the paper identifies
+The paper source and PDF live in the [companion repository](https://github.com/shubhamcodess/codemode-quiet-faults).
 
-Code-writing agents call tools from a script and only see what the script
-prints. When a tool fails *quietly* -- truncated or empty lists, duplicated
-pages, unit changes, renamed fields, null values -- the agent gets no error, and
-in the paper's experiments the two capable small models gave a confident wrong
-answer on **88-90%** of faulty twins of tasks they had answered correctly, while
-flagging only **3 of 48** faulty cases.
+## The research question
 
-## The mechanism
+Code-writing agents often interact with tools through a script. The model sees selected print output, not every structural detail returned by a tool. A response can therefore be syntactically successful but operationally misleading: a list is empty or truncated, a page repeats, a field disappears, a value becomes `null`, or units change without an exception.
 
-An **execution digest** derived by the runtime from the tools' declared output
-schemas and pagination envelope, appended to the script's output. A naive digest
-copies attacker-chosen text into the model's context (a new injection channel).
-The **injection-safe** variant reports the same anomalies using only schema
-names, integers, page numbers and hashes, raising detection to **24/48** for
-both models; the **attributed** variant, which separates under-reading by the
-agent from tool-side inconsistency, reached **32/48** and **36/48**.
+The paper calls these **quiet tool faults**: faults that leave the script runnable while corrupting the evidence available for an answer.
 
-## How qfl maps to it
+## The proposed mechanism
 
-| paper | qfl |
+The paper evaluates an **execution digest**: a runtime-generated summary of response consistency derived from the tools' declared schemas and pagination metadata. The digest is appended to the agent-visible result after execution.
+
+A naive digest can create another prompt-injection channel by copying attacker-controlled response content into model context. qfl implements the paper's **injection-safe** form: it reports schema names, counts, page numbers, and opaque hashes instead of raw tool-supplied text.
+
+## Reported research findings
+
+In the paper's synthetic faulty-task twins, the two capable small models gave a confident incorrect answer on 88–90% of faulty cases they had otherwise answered correctly, and flagged only 3 of 48 faulty cases without a digest. The injection-safe digest increased detection to 24 of 48 cases for both models. An attributed variant—which distinguishes agent under-reading from tool-side inconsistency—reached 32 of 48 and 36 of 48 cases.
+
+These results motivate the mechanism; they are not claims about frontier models or deployed production systems.
+
+## Paper-to-package mapping
+
+| Research concept | qfl implementation |
 |---|---|
-| schema-derived checks | `DigestGuard` (`ts/src/guard.ts`) |
-| injection-safe rendering | `renderDigest` + `opaque` (`ts/src/render.ts`) |
-| declared output schemas | `ToolSchema` (`ts/src/schema.ts`) |
-| digest as a format | `SPEC.md` + `spec/fixtures.json` |
-| fault corpus | `spec/paper_corpus.json` (24 cases) + `ts/eval/` evals |
+| Schema-derived response checks | `DigestGuard` in `ts/src/guard.ts` |
+| Injection-safe rendering | `renderDigest` and `opaque` in `ts/src/render.ts` |
+| Declared output contract | `ToolSchema` in `ts/src/schema.ts` |
+| Stable, compatible digest text | [SPEC.md](../SPEC.md) and `spec/fixtures.json` |
+| Static fault corpus and replay evaluations | `spec/paper_corpus.json` and `ts/eval/` |
 
-## Limits
+## Limits of the evidence
 
-The paper tested four small local models, on synthetic data and faults; no
-frontier model was tested. A value that satisfies the declared schema remains
-invisible to any schema-derived check. `qfl` is a complementary control, not a
-sandbox and not a substitute for value-level validation.
+- The paper uses four local models in the 3.2B–8.0B range, synthetic tasks, and injected faults.
+- qfl detects response inconsistency against a declaration; it does not know whether a schema-compliant value is true.
+- The library's current runtime wrapper is synchronous.
+- An injection-safe digest is a defense-in-depth measure, not a replacement for safe tool design and authorization.
 
-## Citing
-
-Use `CITATION.cff`. If you use `qfl` in academic work, please cite the paper.
+Read [Evaluation methodology](EVALS.md) for the reproducible package-level checks, or see [CITATION.cff](../CITATION.cff) for citation metadata.

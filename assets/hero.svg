@@ -1,74 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="250" viewBox="0 0 880 250" role="img" aria-label="Tool responses pass through qfl's guard, which emits a digest of anomalies rendered injection-safely">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-label="Workflow: an agent script calls tools; qfl's guard observes each response against the declared schema; the runtime appends an injection-safe digest to what the model sees">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1020"/>
       <stop offset="1" stop-color="#101a33"/>
     </linearGradient>
-    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5eead4"/>
-      <stop offset="1" stop-color="#60a5fa"/>
-    </linearGradient>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#5eead4"/>
     </marker>
     <style>
-      .h    { font: 600 15px "SF Mono", Menlo, Consolas, monospace; fill: #e6edf7; }
-      .lbl  { font: 600 11px "SF Mono", Menlo, Consolas, monospace; letter-spacing: .1em; fill: #8ea0bf; }
-      .mono { font: 400 12.5px "SF Mono", Menlo, Consolas, monospace; }
+      .h    { font: 600 14px "SF Mono", Menlo, Consolas, monospace; fill: #e6edf7; }
+      .lbl  { font: 600 10.5px "SF Mono", Menlo, Consolas, monospace; letter-spacing: .12em; fill: #8ea0bf; }
+      .mono { font: 400 12px "SF Mono", Menlo, Consolas, monospace; }
+      .step { font: 700 11px "SF Mono", Menlo, Consolas, monospace; fill: #0b1020; }
     </style>
   </defs>
 
-  <rect width="880" height="250" rx="16" fill="url(#bg)"/>
+  <rect width="900" height="300" rx="16" fill="url(#bg)"/>
 
-  <!-- tool responses -->
-  <g transform="translate(40 40)">
-    <text x="0" y="0" class="lbl">TOOL RESPONSES</text>
-    <rect y="16" width="200" height="128" rx="10" fill="#0a0f1d" stroke="#233653"/>
+  <!-- STEP 1: agent script -->
+  <g transform="translate(36 54)">
+    <circle cx="10" cy="10" r="10" fill="#5eead4"/>
+    <text x="7" y="14" class="step">1</text>
+    <text x="30" y="14" class="lbl">AGENT SCRIPT</text>
+    <rect y="26" width="212" height="130" rx="10" fill="#0a0f1d" stroke="#233653"/>
     <g class="mono" fill="#c9d6ea">
-      <text x="16" y="44">{ items: [...20],</text>
-      <text x="16" y="64">  total_count: 49930,</text>
-      <text x="16" y="84">  has_more: true }</text>
-      <text x="16" y="112" fill="#fca5a5">page 2: 20 more rows,</text>
-      <text x="16" y="130" fill="#fca5a5">same ids as page 1</text>
+      <text x="16" y="52">for page in 1..3:</text>
+      <text x="16" y="72">  r = tools.search(</text>
+      <text x="16" y="90">    q="agents", page)</text>
+      <text x="16" y="110">  rows += r["items"]</text>
+      <text x="16" y="130">print(len(rows))</text>
+      <text x="16" y="148" fill="#8ea0bf"># sees only prints</text>
     </g>
   </g>
 
-  <!-- arrow -->
-  <line x1="250" y1="106" x2="316" y2="106" stroke="url(#flow)" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="256" y1="134" x2="304" y2="134" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- guard -->
-  <g transform="translate(324 40)">
-    <text x="0" y="0" class="lbl">qfl GUARD</text>
-    <rect y="16" width="200" height="128" rx="10" fill="#0d1a2b" stroke="#2d5f73"/>
-    <text x="16" y="46" class="h" fill="#5eead4">DigestGuard</text>
+  <!-- STEP 2: tool + guard -->
+  <g transform="translate(312 54)">
+    <circle cx="10" cy="10" r="10" fill="#5eead4"/>
+    <text x="7" y="14" class="step">2</text>
+    <text x="30" y="14" class="lbl">TOOL + qfl GUARD</text>
+    <rect y="26" width="252" height="130" rx="10" fill="#0d1a2b" stroke="#2d5f73"/>
+    <text x="16" y="50" class="h" fill="#5eead4">DigestGuard.wrap()</text>
     <g class="mono" fill="#8ea0bf">
-      <text x="16" y="70">rows vs total_count</text>
-      <text x="16" y="88">unfetched pages</text>
-      <text x="16" y="106">duplicate ids</text>
-      <text x="16" y="124">missing / null / type</text>
-      <text x="16" y="142">enum + undeclared</text>
+      <text x="16" y="72">response ─► checks:</text>
+      <text x="16" y="90" fill="#c9d6ea">rows vs total_count</text>
+      <text x="16" y="106" fill="#c9d6ea">unfetched · duplicate ids</text>
+      <text x="16" y="122" fill="#c9d6ea">missing · null · enum</text>
+      <text x="16" y="138" fill="#c9d6ea">undeclared fields</text>
+      <text x="16" y="152" fill="#fca5a5">page 2 repeats page 1</text>
     </g>
   </g>
 
-  <!-- arrow -->
-  <line x1="534" y1="106" x2="600" y2="106" stroke="url(#flow)" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="572" y1="134" x2="620" y2="134" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- digest -->
-  <g transform="translate(608 40)">
-    <text x="0" y="0" class="lbl">INJECTION-SAFE DIGEST</text>
-    <rect y="16" width="232" height="128" rx="10" fill="#0a0f1d" stroke="#233653"/>
+  <!-- STEP 3: digest -->
+  <g transform="translate(628 54)">
+    <circle cx="10" cy="10" r="10" fill="#5eead4"/>
+    <text x="7" y="14" class="step">3</text>
+    <text x="30" y="14" class="lbl">DIGEST APPENDED</text>
+    <rect y="26" width="236" height="130" rx="10" fill="#0a0f1d" stroke="#233653"/>
     <g class="mono">
-      <text x="16" y="44" fill="#c9d6ea">search_papers(): 2 calls,</text>
-      <text x="16" y="62" fill="#c9d6ea">  1 distinct rows</text>
-      <text x="16" y="86" fill="#fca5a5">! received 1 rows but</text>
-      <text x="16" y="104" fill="#fca5a5">  declared 3</text>
-      <text x="16" y="128" fill="#5eead4">&lt;opaque #a140b1c7, 11&gt;</text>
+      <text x="16" y="50" fill="#c9d6ea">search(): 2 calls,</text>
+      <text x="16" y="66" fill="#c9d6ea">  1 distinct rows</text>
+      <text x="16" y="88" fill="#fca5a5">! received 1 rows but</text>
+      <text x="16" y="104" fill="#fca5a5">  declared 4</text>
+      <text x="16" y="126" fill="#fca5a5">! 1 rows repeated</text>
+      <text x="16" y="148" fill="#5eead4">&lt;opaque #a140b1c7, 11&gt;</text>
     </g>
   </g>
 
-  <!-- injection note -->
-  <g transform="translate(324 196)">
-    <rect width="516" height="32" rx="8" fill="#13233d" stroke="#27405f"/>
-    <text x="14" y="21" class="mono" fill="#8ea0bf">no raw tool text reaches the model: names, integers, page numbers, hashes only</text>
+  <!-- bottom note -->
+  <g transform="translate(36 232)">
+    <rect width="828" height="36" rx="9" fill="#13233d" stroke="#27405f"/>
+    <text x="16" y="23" class="mono" fill="#8ea0bf">The digest is derived by the runtime from the declared schema, and never echoes tool text: names, integers, page numbers and hashes only.</text>
   </g>
 </svg>

@@ -1,23 +1,22 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/mark-dark.svg">
-  <img src="assets/brand/mark-light.svg" alt="QFL logo: a tick with a gap in it" width="112" height="112" align="left">
+  <img src="assets/brand/mark-light.svg" alt="QFL logo: a tick with a gap in it" width="96" height="96" align="left">
 </picture>
 
 # QFL
 
-**Quiet-fault lint for code-mode agents.**<br>
-Your agent's script got `200 OK` and printed an answer. QFL tells the agent what the tools quietly got wrong, without letting tool text into its prompt.
+**Quiet-fault lint for code-mode agents.**
 
 <br clear="left">
+
+Your agent's script got `200 OK` and printed an answer. QFL tells the agent what the tools quietly got wrong, without letting tool text into its prompt.
 
 <p>
   <a href="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shubhamcodess/qfl/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0b1220&color=0d9488&logo=githubactions&logoColor=white" alt="CI status"></a>
   <a href="https://github.com/shubhamcodess/qfl/releases/latest"><img src="https://img.shields.io/github/v/release/shubhamcodess/qfl?style=for-the-badge&label=release&labelColor=0b1220&color=0d9488&logo=github&logoColor=white" alt="Latest GitHub release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0d9488?style=for-the-badge&labelColor=0b1220" alt="MIT license"></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A520-0d9488?style=for-the-badge&labelColor=0b1220&logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer"></a>
-  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/types-included-0d9488?style=for-the-badge&labelColor=0b1220&logo=typescript&logoColor=white" alt="TypeScript types included"></a>
-  <a href="SPEC.md"><img src="https://img.shields.io/badge/digest%20spec-v0.2-0d9488?style=for-the-badge&labelColor=0b1220" alt="Digest specification v0.2"></a>
-  <a href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf"><img src="https://img.shields.io/badge/paper-The%20Blind%20Script-d97706?style=for-the-badge&labelColor=0b1220" alt="Paper: The Blind Script"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-types%20included-0d9488?style=for-the-badge&labelColor=0b1220&logo=typescript&logoColor=white" alt="TypeScript types included"></a>
 </p>
 
 <p>

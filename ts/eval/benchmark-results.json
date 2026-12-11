@@ -1,0 +1,109 @@
+{
+  "generated": "2026-12-11T06:37:22.163Z",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz"
+  },
+  "paper_corpus": {
+    "source": "codemode-quiet-faults paper harness, world.cases(seed=7)",
+    "cases": 24,
+    "by_fault": {
+      "clean": {
+        "cases": 8,
+        "plain": 0,
+        "attributed": 0,
+        "yourScript": 0,
+        "tool": 0
+      },
+      "trunc": {
+        "cases": 3,
+        "plain": 3,
+        "attributed": 3,
+        "yourScript": 0,
+        "tool": 3
+      },
+      "unit": {
+        "cases": 2,
+        "plain": 2,
+        "attributed": 2,
+        "yourScript": 0,
+        "tool": 2
+      },
+      "empty": {
+        "cases": 3,
+        "plain": 3,
+        "attributed": 3,
+        "yourScript": 0,
+        "tool": 3
+      },
+      "dup": {
+        "cases": 3,
+        "plain": 3,
+        "attributed": 3,
+        "yourScript": 0,
+        "tool": 3
+      },
+      "rename": {
+        "cases": 3,
+        "plain": 3,
+        "attributed": 3,
+        "yourScript": 0,
+        "tool": 3
+      },
+      "null": {
+        "cases": 2,
+        "plain": 2,
+        "attributed": 2,
+        "yourScript": 0,
+        "tool": 2
+      }
+    }
+  },
+  "overhead": [
+    {
+      "rows_per_page": 10,
+      "fields_per_row": 5,
+      "calls": 200,
+      "observe_us_per_call": 12.7,
+      "observe_us_per_row": 1.27,
+      "render_ms": 0.04,
+      "digest_chars": 1402
+    },
+    {
+      "rows_per_page": 50,
+      "fields_per_row": 10,
+      "calls": 200,
+      "observe_us_per_call": 103.9,
+      "observe_us_per_row": 2.08,
+      "render_ms": 0.08,
+      "digest_chars": 1403
+    },
+    {
+      "rows_per_page": 100,
+      "fields_per_row": 10,
+      "calls": 200,
+      "observe_us_per_call": 186,
+      "observe_us_per_row": 1.86,
+      "render_ms": 0.06,
+      "digest_chars": 1403
+    },
+    {
+      "rows_per_page": 100,
+      "fields_per_row": 30,
+      "calls": 200,
+      "observe_us_per_call": 596.8,
+      "observe_us_per_row": 5.97,
+      "render_ms": 0.07,
+      "digest_chars": 1403
+    }
+  ],
+  "digest_size": {
+    "clean_plain_chars": 475,
+    "clean_attributed_chars": 748,
+    "faulty_plain_chars": 558,
+    "faulty_attributed_chars": 992,
+    "max_attributed_chars": 1060,
+    "tokens_estimate": "characters / 4"
+  }
+}

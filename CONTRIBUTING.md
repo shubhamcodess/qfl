@@ -29,6 +29,7 @@ Run the relevant checks from `ts/` before opening a pull request:
 npm test          # build + golden fixtures + paper corpus
 npm run eval:real # replay real-world snapshots with seeded faults
 npm run eval:hf   # replay Hugging Face-backed fixtures with seeded faults
+npm run bench     # detection by fault type, overhead per call, digest size
 ```
 
 The GitHub Actions matrix runs build, tests, and both evaluation commands on Node.js 20, 22, and 24. Evaluation outputs are uploaded as CI artifacts.
@@ -49,7 +50,7 @@ If a change can alter the digest:
 - Keep the source data and the seeded fault distinct in code and prose.
 - Assert that a seeded fault actually changes the input it targets.
 - Do not describe seeded-fault results as production performance.
-- Update [docs/EVALS.md](docs/EVALS.md) if scope, inputs, or claims change.
+- Update [docs/EVALS.md](docs/EVALS.md) if scope, inputs, or claims change, and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) if a result changes.
 
 ### Public APIs and documentation
 

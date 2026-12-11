@@ -30,10 +30,13 @@ These results motivate the mechanism; they are not claims about frontier models 
 | Research concept | qfl implementation |
 |---|---|
 | Schema-derived response checks | `DigestGuard` in `ts/src/guard.ts` |
-| Injection-safe rendering | `renderDigest` and `opaque` in `ts/src/render.ts` |
+| Injection-safe rendering | `renderDigest` in `ts/src/render.ts` and `opaque` in `ts/src/opaque.ts` |
+| Attributed digest (YOUR SCRIPT vs TOOL) | `renderDigest(stats, { format: "attributed" })` in `ts/src/render.ts`, checked against the paper's `guard_attr.py` by `spec/reference/compare_attributed.py` |
+| Tools as the model calls them over MCP | `guardMcpTools` in `ts/src/mcp.ts` |
+| Schemas the tools already publish | `fromJsonSchema` and `schemasFromMcpTools` in `ts/src/jsonschema.ts` |
 | Declared output contract | `ToolSchema` in `ts/src/schema.ts` |
 | Stable, compatible digest text | [SPEC.md](../SPEC.md) and `spec/fixtures.json` |
-| Static fault corpus and replay evaluations | `spec/paper_corpus.json` and `ts/eval/` |
+| Static fault corpus and replay evaluations | `spec/paper_corpus.json` and `ts/eval/`, with every result in [Benchmarks](BENCHMARKS.md) |
 
 ## Limits of the evidence
 
@@ -41,4 +44,4 @@ These results motivate the mechanism; they are not claims about frontier models 
 - qfl detects response inconsistency against a declaration; it does not know whether a schema-compliant value is true.
 - An injection-safe digest is a defense-in-depth measure, not a replacement for safe tool design and authorization.
 
-Read [Evaluation methodology](EVALS.md) for the reproducible package-level checks, or see [CITATION.cff](../CITATION.cff) for citation metadata.
+Read [Benchmarks](BENCHMARKS.md) for the paper's tables next to the package's own results, [Evaluation methodology](EVALS.md) for how the checks run, or see [CITATION.cff](../CITATION.cff) for citation metadata.

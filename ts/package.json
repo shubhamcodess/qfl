@@ -44,6 +44,7 @@
     "test": "npm run build && tsx --test test/*.test.ts",
     "eval:real": "npm run build && tsx --test eval/real-world-eval.ts",
     "eval:hf": "npm run build && tsx --test eval/hf-datasets-eval.ts",
+    "bench": "npm run build && tsx eval/benchmark.ts",
     "postbuild": "chmod +x dist/cli.js",
     "prepack": "cp ../README.md ../LICENSE ../CHANGELOG.md .",
     "postpack": "rm -f README.md LICENSE CHANGELOG.md",

@@ -1,5 +1,7 @@
 # Evaluation methodology
 
+This page explains how qfl is evaluated. For the numbers themselves, in one place, read [Benchmarks](BENCHMARKS.md).
+
 qfl's claims are intentionally scoped to reproducible repository commands. The suites evaluate whether the guard detects **seeded, schema-detectable faults** in fixed inputs; they do not measure production incident rates or establish that every tool response is correct.
 
 ## Run the suite
@@ -10,12 +12,14 @@ From `ts/`:
 npm test          # build + format fixtures + paper corpus
 npm run eval:real # real API snapshots with seeded faults
 npm run eval:hf   # Hugging Face-backed recordings with seeded faults
+npm run bench     # detection by fault type, overhead per call and digest size
 ```
 
-The two evaluation commands write JSON results alongside their sources:
+The evaluation and benchmark commands write JSON results alongside their sources:
 
 - `ts/eval/real-world-results.json`
 - `ts/eval/hf-datasets-results.json`
+- `ts/eval/benchmark-results.json`
 
 GitHub Actions runs the suite on Node.js 20, 22, and 24 and uploads those files as artifacts.
 
@@ -77,4 +81,4 @@ Avoid claims such as:
 - The companion paper evaluated four small local models (3.2B–8.0B) on synthetic tasks and faults; it did not evaluate frontier models.
 - Schema-compliant but semantically wrong values are outside qfl's detection model.
 
-For the mapping between the research artifact and this package, read [Research notes](RESEARCH.md).
+For the results of every suite, read [Benchmarks](BENCHMARKS.md). For the mapping between the research artifact and this package, read [Research notes](RESEARCH.md).

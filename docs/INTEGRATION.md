@@ -31,11 +31,12 @@ const guard = new DigestGuard({
 });
 
 const guardedTools = guard.wrap({
-  list_projects: ({ organization, page = 1 } = {}) =>
+  list_projects: async ({ organization, page = 1 } = {}) =>
     projectService.list({ organization, page }),
 });
 
-const result = guardedTools.list_projects({ organization: "acme", page: 1 });
+const result = await guardedTools.list_projects({ organization: "acme", page: 1 });
+await guard.settled();
 const digest = renderDigest(guard.stats);
 ```
 
@@ -191,7 +192,7 @@ Override `envelope` for a response with extra known structural keys. qfl otherwi
 { envelope: ["items", "page", "has_more", "total_count", "next_cursor"] }
 ```
 
-Note that qfl's pagination continuity check uses `args.page` and response `has_more`; cursor-only pagination requires an integration-level convention or a custom check today.
+A response that pages with a cursor doesn't need `next_cursor` in the envelope: declare it with `response.nextCursor` and `request.cursor` instead (see [Other response shapes](#other-response-shapes) above), and qfl checks the cursor chain the same way it checks page numbers.
 
 ## Operational guidance
 
@@ -203,4 +204,4 @@ Note that qfl's pagination continuity check uses `args.page` and response `has_m
 - **Observe the right tools first.** List/search tools with pagination and structured rows generally yield the strongest signals.
 - **Use normal application validation as well.** qfl reports response consistency; it does not establish business truth.
 
-For precise detection and rendering behavior, use [SPEC.md](../SPEC.md) as the source of truth.
+For the full API and more recipes, read the [library guide](GUIDE.md). For precise detection and rendering behavior, use [SPEC.md](../SPEC.md) as the source of truth.

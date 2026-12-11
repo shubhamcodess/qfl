@@ -14,9 +14,9 @@
       document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     } catch {}
   </script>
-  <script type="module" crossorigin src="./assets/main-CZy_5r4d.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/theme-ZwosL2pl.js">
-  <link rel="stylesheet" crossorigin href="./assets/theme-CTXHy_Fg.css">
+  <script type="module" crossorigin src="./assets/main-bZv1CTCm.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/theme-Ui-4_Jz7.js">
+  <link rel="stylesheet" crossorigin href="./assets/theme-Dv6-BdOZ.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -69,13 +69,13 @@
       <p class="kicker">Software release · v1.0.0 · MIT License</p>
       <h1>qfl: Quiet-Fault Lint for Code-Mode Agents</h1>
       <p class="tagline">The tool said 200 OK. The answer was still wrong.</p>
-      <p class="authors"><span class="author">Shubham Prakash</span><span class="affil">Independent researcher</span></p>
+      <p class="authors"><span class="author"><a class="author-link" href="https://shubhamcodess.github.io">Shubham Prakash</a></span><span class="affil">Independent researcher</span></p>
       <div class="title-actions">
         <a class="btn btn-primary" href="docs/index.html#/getting-started">Get started <span aria-hidden="true">→</span></a>
         <a class="btn" href="#paper">Read the paper</a>
         <a class="btn" href="#playground">Try the playground</a>
       </div>
-      <div class="install-line">
+      <div class="install-line" data-install-hero>
         <div class="cmd" data-install>
           <span class="cmd-prompt" aria-hidden="true">$</span>
           <code class="cmd-text" data-install-cmd></code>
@@ -123,7 +123,7 @@
           <p class="label">Preprint · November 2026</p>
           <h3 id="pb-h">The Blind Script</h3>
           <p class="pb-sub">Quiet tool faults in code-mode agents, and an injection-safe execution digest</p>
-          <p class="pb-by">Shubham Prakash · Independent researcher</p>
+          <p class="pb-by"><a class="author-link" href="https://shubhamcodess.github.io">Shubham Prakash</a> · Independent researcher</p>
           <table class="tbl tbl-compact" aria-label="Study size">
             <tbody>
               <tr><th scope="row">Agent runs</th><td class="num">2,088</td></tr>
@@ -349,8 +349,14 @@
       <p class="lead">One package with no runtime dependencies. ESM, Node.js 20 or newer, TypeScript types included.</p>
       <div class="install-grid">
         <div class="install-main">
-          <div class="box cmd-box">
-            <p class="box-head"><span data-install-label>Install</span><a class="npm-link" data-npm-link hidden href="#">npm <span aria-hidden="true">↗</span></a></p>
+          <div class="box cmd-box" data-install-box>
+            <div class="box-head">
+              <div class="seg install-seg" role="radiogroup" aria-label="Install from">
+                <button type="button" role="radio" aria-checked="true" data-src="npm">npm</button>
+                <button type="button" role="radio" aria-checked="false" data-src="github">GitHub release</button>
+              </div>
+              <a class="npm-link" data-src-link href="https://www.npmjs.com/package/@qfl/core">npm <span aria-hidden="true">↗</span></a>
+            </div>
             <div class="cmd cmd-lg" data-install>
               <span class="cmd-prompt" aria-hidden="true">$</span>
               <code class="cmd-text" data-install-cmd></code>
@@ -471,7 +477,7 @@
     </div>
     <div class="footer-inner footer-last">
       <div class="footer-bar">
-        <p class="footer-legal"><span id="footer-year">© 2026</span> Shubham Prakash · <a href="https://github.com/shubhamcodess/qfl/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0">v1.0.0</a></p>
+        <p class="footer-legal"><span id="footer-year">© 2026</span> <a class="author-link" href="https://shubhamcodess.github.io">Shubham Prakash</a> · <a href="https://github.com/shubhamcodess/qfl/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/shubhamcodess/qfl/releases/latest">Releases</a></p>
         <div class="footer-end">
           <button class="theme-switch" id="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Dark theme">
             <span class="ts-opt">Light</span><span class="ts-opt">Dark</span>
@@ -479,7 +485,6 @@
           <a class="to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
         </div>
       </div>
-      <p class="footer-build" id="build-info"></p>
     </div>
   </footer>
 

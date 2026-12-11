@@ -1,4 +1,4 @@
-import{_ as e,a as t,h as n,i as r,l as i,o as a,r as o,t as s,u as c}from"./theme-ZwosL2pl.js";var l=`<picture>
+import{_ as e,a as t,h as n,i as r,l as i,o as a,r as o,t as s,u as c}from"./theme-Ui-4_Jz7.js";var l=`<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
   <img src="assets/header-light.svg" alt="QFL: quiet-fault lint for code-mode agents" width="640">
 </picture>

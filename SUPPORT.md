@@ -4,6 +4,7 @@
 
 | Need | Best channel |
 |---|---|
+| How to use the library | [Library guide](docs/GUIDE.md) and [Troubleshooting](docs/GUIDE.md#12-troubleshooting) |
 | Usage question, architecture idea, or design discussion | [GitHub Discussions](https://github.com/shubhamcodess/qfl/discussions) |
 | Reproducible defect or feature request | [GitHub Issues](https://github.com/shubhamcodess/qfl/issues) |
 | Security vulnerability | Private reporting process in [SECURITY.md](SECURITY.md) |

@@ -149,8 +149,10 @@ With a cursor, qfl numbers the pages by following the chain, so a next cursor th
 The `qfl check` command lets you test a recording, review a regression, or run a fixture in CI without changing application code.
 
 ```bash
-qfl check --schema schema.json --calls calls.json
+npx qfl check --schema schema.json --calls calls.json
 ```
+
+Run it as `npx qfl` in a project that has `@shubhamcodess/qfl` installed, or as `npx @shubhamcodess/qfl` without installing.
 
 Each call must be ordered exactly as it occurred. A call that failed is recorded as `{ "tool": ..., "args": ..., "error": true }`:
 

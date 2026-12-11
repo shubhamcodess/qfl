@@ -319,12 +319,12 @@ Notes are rendered verbatim, so an adapter must only return a note from `NOTES`.
 
 ## 10. Command line
 
-`qfl check` replays recorded calls through the same guard. Use it for regression tests, for reviewing a transcript, or from a language other than JavaScript.
+`qfl check` replays recorded calls through the same guard. Use it for regression tests, for reviewing a transcript, or from a language other than JavaScript. The `qfl` command comes with `@shubhamcodess/qfl`. In a project that has it installed, run it as `npx qfl`; to run it without installing, use `npx @shubhamcodess/qfl`. Don't run a bare `npx qfl` outside such a project, because npm would fetch the unrelated `qfl` package instead.
 
 ```bash
-qfl check --schema schema.json --calls calls.json              # plain digest
-qfl check --schema schema.json --calls calls.json --attributed # attributed digest
-qfl check --schema schema.json --calls calls.json --json       # {"digest": "...", "error": null}
+npx qfl check --schema schema.json --calls calls.json              # plain digest
+npx qfl check --schema schema.json --calls calls.json --attributed # attributed digest
+npx qfl check --schema schema.json --calls calls.json --json       # {"digest": "...", "error": null}
 ```
 
 `schema.json` maps tool names to schemas. `calls.json` lists calls in the order they happened, each `{ "tool", "args", "response" }`, or `{ "tool", "args", "error": true }` for a call that failed. [Getting started](GETTING_STARTED.md#run-a-recording-through-the-cli) has a complete example.
@@ -340,7 +340,7 @@ QFL keeps tool text out of the digest. It doesn't make the rest of your agent sa
 - [ ] **Don't build notes or labels from tool output** in custom adapters or wrappers.
 - [ ] **Remember the script's own output is not filtered.** If the script prints tool text, the model sees it. QFL adds no text of its own from tools.
 - [ ] **Keep your other controls.** QFL is not a sandbox, an authorization check or a validator of business truth. A wrong value that matches the schema passes.
-- [ ] **Pin and verify the package.** Install a fixed version from this repository's [releases](https://github.com/shubhamcodess/qfl/releases) and check it with `SHA256SUMS` or `gh attestation verify` ([RELEASING.md](RELEASING.md#verifying-a-release)).
+- [ ] **Pin and verify the package.** Install a fixed version of `@shubhamcodess/qfl` from npm and check it with `npm audit signatures`, or from this repository's [releases](https://github.com/shubhamcodess/qfl/releases) and check it with `SHA256SUMS` or `gh attestation verify` ([RELEASING.md](RELEASING.md#verifying-a-release)).
 
 See [SECURITY.md](../SECURITY.md) to report a vulnerability, and the [architecture notes](ARCHITECTURE.md#injection-safety-boundary) for the full safety boundary.
 

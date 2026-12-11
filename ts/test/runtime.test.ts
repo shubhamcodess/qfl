@@ -180,6 +180,20 @@ test("MCP: a dropped session never gets a clean digest", async () => {
   assert.match(await mcp.digestFor("dave"), /No anomalies detected/);
 });
 
+test("MCP: a custom session key that is not a string never breaks the tool path", async () => {
+  const keys: unknown[] = [42, { id: 1 }, 42];
+  let i = 0;
+  const mcp = guardMcpTools({ list: () => ({ items: rows(1), page: 1, has_more: false, total_count: 1 }) }, schema, {
+    maxSessions: 1,
+    sessionKey: () => keys[i++] as string,
+  });
+  for (let n = 0; n < keys.length; n++) {
+    const r = await mcp.handlers.list({}, {});
+    assert.equal((r as { total_count: number }).total_count, 1);
+  }
+  assert.equal(mcp.droppedSessions, 2);
+});
+
 test("MCP: dropped sessions are remembered up to a bound", async () => {
   const mcp = guardMcpTools({ list: () => ({ items: [], page: 1, has_more: false, total_count: 0 }) }, schema, {
     maxSessions: 1, maxDroppedSessions: 2,

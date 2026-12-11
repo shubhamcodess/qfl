@@ -100,7 +100,7 @@ If your tools already declare an `outputSchema`, build the qfl schemas from it i
 ```ts
 import { schemasFromMcpTools } from "@qfl/core";
 
-const { schemas, skipped } = schemasFromMcpTools(toolDefinitions, {
+const { schemas, skipped, unsure } = schemasFromMcpTools(toolDefinitions, {
   list_issues: { filters: ["project", "state"] },
 });
 // `skipped` names tools with no outputSchema, or whose output is not a list of rows.

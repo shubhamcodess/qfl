@@ -232,6 +232,7 @@ endSession(sessionId);
 | `sessionKey(extra)` | `extra.sessionId` | Which session a call belongs to. Calls with no key go to `guard`. |
 | `maxSessions` | `1000` | Sessions kept. The least recently used one is dropped beyond this, and `droppedSessions` counts the drops. |
 | `maxDroppedSessions` | `100000` or 10 × `maxSessions` | Dropped session keys remembered, as hashes, so a session that comes back is flagged. |
+| `adapter` | `mcpResultAdapter` | How to read a result. |
 
 A dropped session never gets a clean digest. If it calls again, or asks for its digest, the digest says so:
 
@@ -240,7 +241,6 @@ A dropped session never gets a clean digest. If it calls again, or asks for its 
 ```
 
 `digestFor` never creates or refreshes a session, so asking for one digest can't drop another session. Call `endSession` when a session closes, so its key is forgotten rather than flagged.
-| `adapter` | `mcpResultAdapter` | How to read a result. |
 
 `mcpResultAdapter` reads `structuredContent`; if there is none, it parses a single JSON text block; a result with `isError: true` counts as a failed call; a result with neither records the note `a tool result had no structured content to inspect`. A handler that returns the envelope object directly is inspected as is.
 

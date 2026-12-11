@@ -1,36 +1,27 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
-    <img alt="QFL" src="assets/logo-light.svg" width="232">
-  </picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+  <img src="assets/header-light.svg" alt="QFL: quiet-fault lint for code-mode agents" width="640">
+</picture>
+
+Your agent's script got `200 OK` and printed an answer. QFL tells the agent what the tools quietly got wrong, without letting tool text into its prompt.
+
+<p>
+  <a href="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/shubhamcodess/qfl/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0b1220&color=0d9488&logo=githubactions&logoColor=white" alt="CI status"></a>
+  <a href="https://github.com/shubhamcodess/qfl/releases/latest"><img src="https://img.shields.io/github/v/release/shubhamcodess/qfl?style=for-the-badge&label=release&labelColor=0b1220&color=0d9488&logo=github&logoColor=white" alt="Latest GitHub release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0d9488?style=for-the-badge&labelColor=0b1220" alt="MIT license"></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A520-0d9488?style=for-the-badge&labelColor=0b1220&logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-types%20included-0d9488?style=for-the-badge&labelColor=0b1220&logo=typescript&logoColor=white" alt="TypeScript types included"></a>
 </p>
 
-<h3 align="center">Quiet-fault lint for code-mode agents</h3>
-
-<p align="center">
-  Your agent's script got <code>200 OK</code> and printed an answer.<br>
-  QFL tells the agent what the tools quietly got wrong, without letting tool text into its prompt.
+<p>
+  <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/buttons/quick-start-dark.svg"><img src="assets/buttons/quick-start-light.svg" alt="Quick start" height="40"></picture></a>
+  <a href="docs/GUIDE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/buttons/guide-dark.svg"><img src="assets/buttons/guide-light.svg" alt="Library guide" height="40"></picture></a>
+  <a href="SPEC.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/buttons/spec-dark.svg"><img src="assets/buttons/spec-light.svg" alt="Spec" height="40"></picture></a>
+  <a href="docs/BENCHMARKS.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/buttons/benchmarks-dark.svg"><img src="assets/buttons/benchmarks-light.svg" alt="Benchmarks" height="40"></picture></a>
+  <a href="docs/RESEARCH.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/buttons/paper-dark.svg"><img src="assets/buttons/paper-light.svg" alt="Paper" height="40"></picture></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml"><img src="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/shubhamcodess/qfl/releases/latest"><img src="https://img.shields.io/github/v/release/shubhamcodess/qfl?style=flat-square&label=release&color=2563eb" alt="Latest GitHub release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="MIT license"></a>
-  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A520-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer"></a>
-  <a href="SPEC.md"><img src="https://img.shields.io/badge/digest%20spec-v0.2-0d9488?style=flat-square" alt="Digest specification v0.2"></a>
-  <a href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf"><img src="https://img.shields.io/badge/paper-The%20Blind%20Script-b45309?style=flat-square" alt="Paper: The Blind Script"></a>
-</p>
-
-<p align="center">
-  <a href="#quick-start"><b>Quick start</b></a> ·
-  <a href="docs/GUIDE.md"><b>Library guide</b></a> ·
-  <a href="SPEC.md"><b>Spec</b></a> ·
-  <a href="docs/BENCHMARKS.md"><b>Benchmarks</b></a> ·
-  <a href="docs/RESEARCH.md"><b>Paper</b></a>
-</p>
-
-<p align="center">
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">

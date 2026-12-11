@@ -6,7 +6,8 @@ The mark is a tick with a gap in it. The tool call came back `200 OK`, but somet
 | --- | --- |
 | `../logo-light.svg`, `../logo-dark.svg` | Horizontal logo with "quiet-fault lint", for light and dark backgrounds |
 | `../logo-mark.svg` | App icon and favicon: the mark on a navy tile |
-| `mark-light.svg`, `mark-dark.svg` | The mark alone, for light and dark backgrounds (used at the top of the README) |
+| `../header-light.svg`, `../header-dark.svg` | The README banner: the mark, the name and the tagline, for light and dark backgrounds |
+| `mark-light.svg`, `mark-dark.svg` | The mark alone, for light and dark backgrounds |
 | `mark-mono.svg`, `lockup-mono.svg`, `stacked-mono.svg` | One-colour versions |
 | `stacked-light.svg`, `stacked-dark.svg` | Mark above the name, for square spaces |
 

@@ -1,4 +1,4 @@
-import{_ as e,a as t,h as n,i as r,l as i,o as a,r as o,t as s,u as c}from"./theme-BBj1ZQ0z.js";var l=`<picture>
+import{_ as e,a as t,h as n,i as r,l as i,o as a,r as o,t as s,u as c}from"./theme-D3Y41pR_.js";var l=`<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
   <img src="assets/header-light.svg" alt="QFL: quiet-fault lint for code-mode agents" width="640">
 </picture>
@@ -51,9 +51,9 @@ npm install qfl
 QFL is published to npm as [\`qfl\`](https://www.npmjs.com/package/qfl) with a provenance statement that ties each version to the workflow run that built it; check an installed copy with \`npm audit signatures\`. Every version is also a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) with the same tarball, a SHA-256 checksum and a signed build provenance attestation:
 
 \`\`\`bash
-gh release download --repo shubhamcodess/qfl --pattern 'qfl-*.tgz'
-gh attestation verify qfl-*.tgz --repo shubhamcodess/qfl
-npm install ./qfl-*.tgz
+gh release download --repo shubhamcodess/qfl --pattern '*qfl-*.tgz'
+gh attestation verify ./*qfl-*.tgz --repo shubhamcodess/qfl
+npm install ./*qfl-*.tgz
 \`\`\`
 
 \`gh release download\` with no tag takes the latest release. Without the GitHub CLI, download the \`.tgz\` from the [latest release](https://github.com/shubhamcodess/qfl/releases/latest) page and run the last line in the same folder.

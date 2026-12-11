@@ -11,10 +11,10 @@ This guide takes you from an ordinary paginated tool handler to an execution dig
 Install the package from npm:
 
 ```bash
-npm install qfl
+npm install @shubhamcodess/qfl
 ```
 
-Each version is also attached to a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) as a tarball with a checksum and a build provenance attestation. See [RELEASING.md](RELEASING.md#verifying-a-release) to check one. The package is `qfl`; nothing under the `@qfl` scope on npm belongs to this project.
+Each version is also attached to a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) as a tarball with a checksum and a build provenance attestation. See [RELEASING.md](RELEASING.md#verifying-a-release) to check one. The package is `@shubhamcodess/qfl`; the unscoped `qfl` and anything under the `@qfl` scope on npm don't belong to this project.
 
 ## The minimum response contract
 
@@ -26,7 +26,7 @@ qfl observes tool **responses**. For a list-style endpoint, declare:
 - `envelope`: accepted response properties; defaults to `items`, `page`, `has_more`, and `total_count`
 
 ```ts
-import { DigestGuard } from "qfl";
+import { DigestGuard } from "@shubhamcodess/qfl";
 
 const guard = new DigestGuard({
   list_invoices: {
@@ -66,7 +66,7 @@ The wrapper returns what the original handler returned (a Promise result settles
 After the agent has performed the related calls, render the digest and append it to the model-visible execution result:
 
 ```ts
-import { renderDigest } from "qfl";
+import { renderDigest } from "@shubhamcodess/qfl";
 
 await guard.settled(); // wait for calls still in flight
 const digest = renderDigest(guard.stats);
@@ -143,13 +143,15 @@ The CLI accepts a schema JSON document and an ordered list of recorded calls.
 Run it:
 
 ```bash
-qfl check --schema schema.json --calls calls.json
+npx qfl check --schema schema.json --calls calls.json
 ```
+
+The `qfl` command comes with `@shubhamcodess/qfl`. In a project that has it installed, run it as `npx qfl`; to run it without installing, use `npx @shubhamcodess/qfl`. Don't run a bare `npx qfl` outside such a project, because npm would fetch the unrelated `qfl` package instead.
 
 Add `--json` when a program needs a JSON envelope around the digest:
 
 ```bash
-qfl check --schema schema.json --calls calls.json --json
+npx qfl check --schema schema.json --calls calls.json --json
 ```
 
 ## Next steps

@@ -1,6 +1,6 @@
 # qfl execution digest specification · v0.2
 
-> **Status:** normative for compatible renderers · **Reference implementation:** `qfl`
+> **Status:** normative for compatible renderers · **Reference implementation:** `@shubhamcodess/qfl`
 
 The execution digest is a short, runtime-produced report describing tool responses that were incomplete or inconsistent without necessarily causing an error. It is designed to be appended to an agent's execution context without echoing raw tool-supplied text.
 

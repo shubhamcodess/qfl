@@ -16,7 +16,7 @@ qfl is intentionally small: create one `DigestGuard`, wrap the tool handlers an 
 Use this when the application owns a map of local handlers.
 
 ```ts
-import { DigestGuard, renderDigest } from "qfl";
+import { DigestGuard, renderDigest } from "@shubhamcodess/qfl";
 
 const guard = new DigestGuard({
   list_projects: {
@@ -55,7 +55,7 @@ Keep the `guard` reachable until all calls for that execution are complete. A ne
 `guardMcpTools` wraps a `{ name: handler }` map for an MCP server.
 
 ```ts
-import { guardMcpTools } from "qfl/mcp";
+import { guardMcpTools } from "@shubhamcodess/qfl/mcp";
 
 const schemas = {
   search_catalog: {
@@ -98,7 +98,7 @@ What the adapter does:
 If your tools already declare an `outputSchema`, build the qfl schemas from it instead of writing them by hand:
 
 ```ts
-import { schemasFromMcpTools } from "qfl";
+import { schemasFromMcpTools } from "@shubhamcodess/qfl";
 
 const { schemas, skipped, unsure } = schemasFromMcpTools(toolDefinitions, {
   list_issues: { filters: ["project", "state"] },
@@ -149,8 +149,10 @@ With a cursor, qfl numbers the pages by following the chain, so a next cursor th
 The `qfl check` command lets you test a recording, review a regression, or run a fixture in CI without changing application code.
 
 ```bash
-qfl check --schema schema.json --calls calls.json
+npx qfl check --schema schema.json --calls calls.json
 ```
+
+Run it as `npx qfl` in a project that has `@shubhamcodess/qfl` installed, or as `npx @shubhamcodess/qfl` without installing.
 
 Each call must be ordered exactly as it occurred. A call that failed is recorded as `{ "tool": ..., "args": ..., "error": true }`:
 

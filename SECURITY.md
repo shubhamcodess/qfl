@@ -11,7 +11,7 @@ qfl is designed to make one agent boundary safer: the summary of tool results th
 
 ## Getting qfl safely
 
-The only official package is [`qfl` on npm](https://www.npmjs.com/package/qfl), published with a provenance statement by this repository's [npm workflow](.github/workflows/npm-publish.yml). The same tarball is attached to each [GitHub release](https://github.com/shubhamcodess/qfl/releases) with a SHA-256 checksum and a signed build provenance attestation. Nothing under the `@qfl` scope on npm belongs to this project. Check an npm install with `npm audit signatures`, or a download with `gh attestation verify qfl-<version>.tgz --repo shubhamcodess/qfl`; see [docs/RELEASING.md](docs/RELEASING.md#verifying-a-release).
+The only official package is [`@shubhamcodess/qfl` on npm](https://www.npmjs.com/package/@shubhamcodess/qfl), published with a provenance statement by this repository's [npm workflow](.github/workflows/npm-publish.yml). The same tarball is attached to each [GitHub release](https://github.com/shubhamcodess/qfl/releases) with a SHA-256 checksum and a signed build provenance attestation. The unscoped `qfl` and anything under the `@qfl` scope on npm don't belong to this project. Check an npm install with `npm audit signatures`, or a download with `gh attestation verify qfl-<version>.tgz --repo shubhamcodess/qfl`; see [docs/RELEASING.md](docs/RELEASING.md#verifying-a-release).
 
 ## Report a vulnerability privately
 

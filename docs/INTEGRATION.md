@@ -41,13 +41,12 @@ const digest = renderDigest(guard.stats);
 
 Keep the `guard` reachable until all calls for that execution are complete. A new guard instance is an equally valid alternative to `guard.reset()`.
 
-## MCP-style handler map
+## MCP servers
 
-`guardMcpTools` is a convenience adapter for a `{ name: handler }` map.
+`guardMcpTools` wraps a `{ name: handler }` map for an MCP server.
 
 ```ts
 import { guardMcpTools } from "@qfl/core/mcp";
-import { renderDigest } from "@qfl/core";
 
 const schemas = {
   search_catalog: {
@@ -61,20 +60,31 @@ const schemas = {
   },
 };
 
-const { handlers, guard } = guardMcpTools(
+const { handlers, digestFor, endSession } = guardMcpTools(
   {
-    search_catalog: ({ query, page = 1 } = {}) => catalog.search({ query, page }),
-    health: () => ({ ok: true }),
+    search_catalog: async ({ query, page = 1 }, extra) => {
+      const data = await catalog.search({ query, page, signal: extra.signal });
+      return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data };
+    },
+    health: () => ({ content: [{ type: "text", text: "ok" }] }),
   },
   schemas,
 );
 
-// `handlers` includes only schema-declared tools. Register it with your MCP layer.
-// Once the agent's relevant tool calls are done:
-const digest = renderDigest(guard.stats);
+server.registerTool("search_catalog", { inputSchema, outputSchema }, handlers.search_catalog);
+
+// When the agent run for a session is done:
+const digest = await digestFor(sessionId);
+// When the MCP session closes:
+endSession(sessionId);
 ```
 
-The adapter deliberately filters out handlers without a schema. If you want a tool observed, add a schema for it.
+What the adapter does:
+
+- **Async and arguments.** Handlers may be async. Every argument is forwarded, so `extra` (session id, auth info, abort signal) still reaches your handler.
+- **MCP results.** It inspects `structuredContent`; if there is none, it parses a single JSON text block. A result with `isError: true` is counted as a failed call. A result with neither is recorded as a fixed note. A handler that returns the envelope object directly is inspected as is.
+- **Sessions.** It keeps one guard per session, keyed by `extra.sessionId` (override with `sessionKey`). The least recently used session is dropped after `maxSessions` (default 1000). Calls without a session id go to `guard`.
+- **Undeclared tools** are passed through unchanged.
 
 ## Recorded-call replay
 
@@ -84,7 +94,7 @@ The `qfl check` command lets you test a recording, review a regression, or run a
 qfl check --schema schema.json --calls calls.json
 ```
 
-Each call must be ordered exactly as it occurred:
+Each call must be ordered exactly as it occurred. A call that failed is recorded as `{ "tool": ..., "args": ..., "error": true }`:
 
 ```json
 {
@@ -137,6 +147,8 @@ Note that qfl's pagination continuity check uses `args.page` and response `has_m
 
 ## Operational guidance
 
+- **Use one guard per agent run or session.** `guard.fork()` gives a guard with the same schemas and empty state. Never share a guard between users.
+- **Wait for calls in flight** with `await guard.settled()` before rendering, unless the run timed out; the digest then says how many calls had not finished.
 - **Append the digest as system/runtime-produced context**, not as untrusted tool text.
 - **Render at the run boundary.** A digest is cumulative and makes most sense after the agent has stopped gathering evidence.
 - **Preserve raw responses outside the digest** when the application needs them; qfl intentionally does not echo them.

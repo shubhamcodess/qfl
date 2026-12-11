@@ -5,11 +5,16 @@
  *
  * Handlers take an arguments object, as MCP tools do:
  *   tools.list_invoices({ status: "unpaid", page: 2 })
+ *
+ * Handlers may be synchronous or return a Promise. Every argument passed to a
+ * wrapped handler is forwarded unchanged, so an MCP handler still receives its
+ * `extra` (session, auth info, abort signal) as the second argument.
  */
 import { matchesType, ToolSchema, type SchemaDict } from "./schema.js";
 import { pyRepr } from "./pythonStr.js";
 
 export interface GroupStats {
+  /** Responses that were inspected (successful calls that returned a mapping). */
   calls: number;
   ids: Set<unknown>;
   dups: number;
@@ -21,12 +26,46 @@ export interface GroupStats {
   enum: Map<string, Set<string>>;
   extra: Set<string>;
   envelope: Map<string, unknown>;
+  /** Fixed, qfl-authored notes (see NOTES). Never holds tool-supplied text. */
   notes: Set<string>;
+  /** Calls that threw, rejected, or reported an error, keyed by requested page. */
+  errors: Map<unknown, number>;
+  /** Calls whose Promise had not settled yet. */
+  pending: number;
 }
 
 export type ToolArgs = Record<string, unknown>;
-export type ToolFn = (args?: ToolArgs) => unknown;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ToolFn = (args?: ToolArgs, ...rest: any[]) => unknown;
 export type Stats = Map<string, GroupStats>;
+
+/**
+ * Maps a handler's raw result to the value qfl inspects. The handler's own
+ * result is still returned to the caller unchanged.
+ *  - `response`: the object to inspect (normally the pagination envelope);
+ *  - `error`: the call failed (for example an MCP result with `isError: true`);
+ *  - `note`: one of NOTES, when the result has nothing qfl can inspect.
+ */
+export type ResponseAdapter = (result: unknown) => { response?: unknown; error?: boolean; note?: string };
+
+export interface GuardOptions {
+  adapter?: ResponseAdapter;
+}
+
+/** Fixed note texts. Notes are rendered verbatim, so they must never include tool text. */
+export const NOTES = {
+  notMapping: "a response was not a mapping",
+  itemNotMapping: "an item was not a mapping",
+  inspectFailed: "the guard could not inspect a response",
+  noStructured: "a tool result had no structured content to inspect",
+} as const;
+
+const KNOWN_NOTES: ReadonlySet<string> = new Set(Object.values(NOTES));
+
+/** True for a note qfl wrote itself, which is safe to render verbatim. */
+export function isKnownNote(n: string): boolean {
+  return KNOWN_NOTES.has(n);
+}
 
 export function pythonTruthy(v: unknown): boolean {
   if (v === null || v === undefined || v === false) return false;
@@ -37,23 +76,53 @@ export function pythonTruthy(v: unknown): boolean {
   return true;
 }
 
-function bump(m: Map<string, number>, k: string): void {
+function bump<K>(m: Map<K, number>, k: K): void {
   m.set(k, (m.get(k) ?? 0) + 1);
+}
+
+function isThenable(v: unknown): v is PromiseLike<unknown> {
+  return (
+    v !== null &&
+    (typeof v === "object" || typeof v === "function") &&
+    typeof (v as { then?: unknown }).then === "function"
+  );
+}
+
+function asArgs(v: unknown): ToolArgs {
+  return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as ToolArgs) : {};
 }
 
 export class DigestGuard {
   readonly schemas: Record<string, ToolSchema>;
+  readonly options: GuardOptions;
   stats: Stats = new Map();
+  private inflight = new Set<Promise<void>>();
 
-  constructor(schemas: Record<string, ToolSchema | SchemaDict>) {
+  constructor(schemas: Record<string, ToolSchema | SchemaDict>, options: GuardOptions = {}) {
     this.schemas = {};
     for (const [name, s] of Object.entries(schemas)) {
       this.schemas[name] = s instanceof ToolSchema ? s : new ToolSchema(s);
     }
+    this.options = options;
   }
 
+  /** Clear all observations. */
   reset(): void {
     this.stats = new Map();
+  }
+
+  /**
+   * A new guard with the same schemas and options and empty state. Use one per
+   * agent run, and never share one guard between users or sessions: a digest
+   * covers every call made through its guard.
+   */
+  fork(): DigestGuard {
+    return new DigestGuard(this.schemas, this.options);
+  }
+
+  /** Resolves once every Promise-returning call made so far has settled. */
+  async settled(): Promise<void> {
+    while (this.inflight.size) await Promise.all([...this.inflight]);
   }
 
   /** Wrap handlers so every response is observed before it is returned. */
@@ -65,17 +134,72 @@ export class DigestGuard {
 
   private wrapOne(name: string, fn: ToolFn): ToolFn {
     const guard = this;
-    const wrapped = function (this: unknown, args?: ToolArgs) {
-      const res = fn.call(this, args);
-      try {
-        guard.observe(name, args ?? {}, res);
-      } catch (e) {
-        guard.state(name, "").notes.add(String(e));
-      }
-      return res;
+    const wrapped = function (this: unknown, ...callArgs: unknown[]) {
+      return guard.invoke(name, fn, this, callArgs);
     };
     Object.defineProperty(wrapped, "name", { value: fn.name || name });
-    return wrapped;
+    return wrapped as ToolFn;
+  }
+
+  /**
+   * Call `fn` with every argument in `callArgs` and observe the result.
+   * Returns what `fn` returned; a Promise result is returned as a Promise that
+   * settles with the same value or reason once it has been observed. Errors are
+   * recorded and re-thrown unchanged.
+   */
+  invoke(name: string, fn: ToolFn, thisArg: unknown, callArgs: unknown[]): unknown {
+    const args = asArgs(callArgs[0]);
+    const page = args.page ?? 1;
+    const st = this.safely(() => this.group(name, args));
+    let res: unknown;
+    try {
+      res = (fn as (...a: unknown[]) => unknown).apply(thisArg, callArgs);
+    } catch (e) {
+      if (st) this.safely(() => bump(st.errors, page));
+      throw e;
+    }
+    if (!isThenable(res)) {
+      if (st) this.safely(() => this.accept(st, name, args, page, res));
+      return res;
+    }
+    if (st) st.pending += 1;
+    const tracked = Promise.resolve(res).then(
+      (value) => {
+        if (st) this.safely(() => { st.pending -= 1; this.accept(st, name, args, page, value); });
+        return value;
+      },
+      (reason: unknown) => {
+        if (st) this.safely(() => { st.pending -= 1; bump(st.errors, page); });
+        throw reason;
+      },
+    );
+    const settle = tracked.then(() => undefined, () => undefined);
+    this.inflight.add(settle);
+    void settle.then(() => this.inflight.delete(settle));
+    return tracked;
+  }
+
+  /** Run `f`; on failure record a fixed note and carry on. The guard never breaks the tool path. */
+  private safely<R>(f: () => R): R | undefined {
+    try {
+      return f();
+    } catch {
+      try {
+        this.state("?", "").notes.add(NOTES.inspectFailed);
+      } catch {
+        /* ignore */
+      }
+      return undefined;
+    }
+  }
+
+  private group(name: string, args: ToolArgs): GroupStats {
+    const schema = this.schemas[name] ?? new ToolSchema();
+    const label = schema.filters
+      .filter((f) => args[f] !== undefined)
+      .map((f) => `${f}=${pyRepr(args[f])}`)
+      .join(", ");
+    return this.state(name, label);
   }
 
   private state(name: string, label: string): GroupStats {
@@ -86,21 +210,38 @@ export class DigestGuard {
         calls: 0, ids: new Set(), dups: 0, total: undefined, pages: new Map(),
         missing: new Map(), nulls: new Map(), badtype: new Map(),
         enum: new Map(), extra: new Set(), envelope: new Map(), notes: new Set(),
+        errors: new Map(), pending: 0,
       };
       this.stats.set(key, st);
     }
     return st;
   }
 
-  private observe(name: string, args: ToolArgs, res: unknown): void {
+  private accept(st: GroupStats, name: string, args: ToolArgs, page: unknown, res: unknown): void {
+    let response = res;
+    if (this.options.adapter) {
+      const r = this.options.adapter(res);
+      if (r.error) {
+        bump(st.errors, page);
+        return;
+      }
+      if (r.note !== undefined) {
+        st.notes.add(KNOWN_NOTES.has(r.note) ? r.note : NOTES.inspectFailed);
+        return;
+      }
+      response = r.response;
+    }
+    try {
+      this.observe(st, name, args, response);
+    } catch {
+      st.notes.add(NOTES.inspectFailed);
+    }
+  }
+
+  private observe(st: GroupStats, name: string, args: ToolArgs, res: unknown): void {
     const schema = this.schemas[name] ?? new ToolSchema();
-    const label = schema.filters
-      .filter((f) => args[f] !== undefined)
-      .map((f) => `${f}=${pyRepr(args[f])}`)
-      .join(", ");
-    const st = this.state(name, label);
     if (res === null || typeof res !== "object" || Array.isArray(res)) {
-      st.notes.add("response was not a mapping");
+      st.notes.add(NOTES.notMapping);
       return;
     }
     const resp = res as Record<string, unknown>;
@@ -118,7 +259,7 @@ export class DigestGuard {
     }
     for (const it of items) {
       if (it === null || typeof it !== "object" || Array.isArray(it)) {
-        st.notes.add("an item was not a mapping");
+        st.notes.add(NOTES.itemNotMapping);
         continue;
       }
       const item = it as Record<string, unknown>;

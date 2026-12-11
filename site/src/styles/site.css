@@ -746,7 +746,10 @@ pre.code { padding: 16px 18px; overflow: auto; white-space: pre; }
 /* ---------- Footer ---------- */
 .footer { position: relative; margin-top: 72px; overflow: hidden; border-top: 1px solid var(--line-strong); background: var(--bg); }
 .footer-inner { max-width: calc(var(--sheet-w) + 48px); margin: 0 auto; padding: 56px 24px 28px; position: relative; z-index: 1; }
-.footer-top { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 56px; }
+.footer-top { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 32px 56px; align-items: start; }
+.footer-brand { grid-column: 1 / -1; }
+.footer-top > .lab-card { grid-column: 1; margin-top: 0; }
+.footer-top > .footer-cols { grid-column: 2; }
 .footer-brand { display: flex; flex-direction: column; gap: 14px; }
 .footer-logo { display: inline-flex; align-items: center; gap: 8px; font: 600 22px/1 var(--sans); letter-spacing: -0.03em; color: var(--ink); text-transform: lowercase; }
 .footer-brand > p { font-size: 15.5px; line-height: 1.55; color: var(--muted); max-width: 32em; }
@@ -824,9 +827,9 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sheet-body:focus { outline: none; }
 .sheet-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--line-strong); background: var(--surface); }
 .endorse-steps { counter-reset: es; margin-top: 16px; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
-.endorse-steps li { counter-increment: es; display: grid; grid-template-columns: 2em 1fr; padding: 10px 0; font-size: 15.5px; }
+.endorse-steps li { counter-increment: es; position: relative; display: block; padding: 10px 0 10px 2em; font-size: 15.5px; }
 .endorse-steps li + li { border-top: 1px solid var(--line); }
-.endorse-steps li::before { content: counter(es) "."; font-weight: 600; color: var(--ink); }
+.endorse-steps li::before { content: counter(es) "."; position: absolute; left: 0; top: 10px; font-weight: 600; color: var(--ink); }
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 80; translate: -50% 8px; opacity: 0; pointer-events: none;
@@ -849,6 +852,8 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
   .fc-copy { border-right: 0; border-bottom: 1px solid var(--line-strong); padding: 24px 22px; }
   .fc-visual { padding: 22px 20px 24px; }
   .footer-top { grid-template-columns: 1fr; gap: 40px; }
+  .footer-top > .lab-card, .footer-top > .footer-cols { grid-column: 1; }
+  .footer-top > .lab-card { margin-top: -24px; max-width: 460px; }
 }
 
 @media (max-width: 899px) {

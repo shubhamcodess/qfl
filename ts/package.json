@@ -2,6 +2,20 @@
   "name": "@qfl/core",
   "version": "0.1.0",
   "description": "Quiet-fault lint for tool-calling agents: injection-safe execution digests from declared tool schemas.",
+  "keywords": [
+    "agents",
+    "mcp",
+    "code-mode",
+    "tool-calling",
+    "llm",
+    "prompt-injection",
+    "pagination",
+    "schema"
+  ],
+  "homepage": "https://github.com/shubhamcodess/qfl#readme",
+  "bugs": {
+    "url": "https://github.com/shubhamcodess/qfl/issues"
+  },
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,17 +34,23 @@
     "qfl": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && tsx --test test/*.test.ts",
     "eval:real": "npm run build && tsx --test eval/real-world-eval.ts",
     "eval:hf": "npm run build && tsx --test eval/hf-datasets-eval.ts",
-    "postbuild": "chmod +x dist/cli.js"
+    "postbuild": "chmod +x dist/cli.js",
+    "prepack": "cp ../README.md ../LICENSE ../CHANGELOG.md .",
+    "postpack": "rm -f README.md LICENSE CHANGELOG.md",
+    "prepublishOnly": "npm test"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -39,6 +59,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/shubhamcodess/qfl"
+    "url": "git+https://github.com/shubhamcodess/qfl.git",
+    "directory": "ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

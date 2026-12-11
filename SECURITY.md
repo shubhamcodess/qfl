@@ -9,6 +9,10 @@ qfl is designed to make one agent boundary safer: the summary of tool results th
 | `0.1.x` | Supported |
 | Earlier versions | Unsupported |
 
+## Getting qfl safely
+
+The only official package is `@qfl/core`, published from this repository's [release workflow](.github/workflows/release.yml) with npm provenance. Until the first release, build it from source as the [README](README.md#1-install) explains. Check an installed release with `npm audit signatures`; see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Report a vulnerability privately
 
 Please do **not** open a public issue for a suspected vulnerability.

@@ -49,6 +49,17 @@ An agent can receive `200 OK`, parse a response without errors, and still act on
 npm install @qfl/core
 ```
 
+> **Not on npm yet.** `@qfl/core` has not been published, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than a release of this repository. Until the first release, build it from source:
+>
+> ```bash
+> git clone https://github.com/shubhamcodess/qfl && cd qfl/ts
+> npm install && npm run build && npm pack
+> # then, in your project:
+> npm install /path/to/qfl/ts/qfl-core-0.1.0.tgz
+> ```
+>
+> Releases will be published from [.github/workflows/release.yml](.github/workflows/release.yml) with npm provenance. See [docs/RELEASING.md](docs/RELEASING.md).
+
 qfl is a TypeScript/ESM package. Use Node.js 20 or newer for the supported development and CI environment.
 
 ### 2. Describe the response you expect

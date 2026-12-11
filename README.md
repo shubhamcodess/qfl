@@ -174,7 +174,7 @@ The repository pins its digest output with golden fixtures and evaluates it on a
 
 | Suite | Scope | Current result |
 |---|---|---|
-| Format conformance | 13 golden digest cases | 13/13 exact output matches |
+| Format conformance | 17 golden digest cases | 17/17 exact output matches |
 | Paper corpus | 24 cases: 16 faulty, 8 clean | 16/16 faulty flagged; 8/8 clean cleared |
 | Real-world snapshots | Open Library and PokeAPI with seeded faults | 10/10 detectable faults flagged; 0 false alarms |
 | Hugging Face data | MCP-Atlas outputs with seeded faults | 7/7 detectable faults flagged; 0 false alarms |

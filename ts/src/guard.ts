@@ -95,7 +95,12 @@ export const NOTES = {
   inspectFailed: "the guard could not inspect a response",
   noStructured: "a tool result had no structured content to inspect",
   itemsNotList: "the list of rows was not a list",
+  sessionDropped:
+    "this session's earlier calls were dropped when the server reached its session limit; this digest covers only later calls",
 } as const;
+
+/** Group name for notes about the whole guard rather than one tool (SPEC.md §2.3). */
+export const SESSION_GROUP = "(session)";
 
 const KNOWN_NOTES: ReadonlySet<string> = new Set(Object.values(NOTES));
 
@@ -127,20 +132,21 @@ function isThenable(v: unknown): v is PromiseLike<unknown> {
 
 const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
-/** Identifier-like strings short enough that they cannot carry an instruction. */
-const SAFE_LABEL = /^[A-Za-z0-9_.-]{1,32}$/;
+/** Strings of digits only: they cannot spell an instruction. */
+const DIGITS = /^-?[0-9]{1,18}$/;
 
 /**
  * Render one filter argument for the call label (SPEC.md §2.1). Script-chosen
- * values often come from an earlier tool's output, so a string is shown verbatim
- * only if the schema declares it in `filterValues`, or if it is a short
- * identifier-like token. Anything else becomes an opaque token.
+ * values often come from an earlier tool's output, so only client-chosen text
+ * is shown verbatim: null, numbers, booleans, strings of digits, and values the
+ * schema declares in `filterValues`. Any other value, even a short identifier
+ * such as `ignore_previous_instructions`, becomes an opaque token.
  */
 export function labelValue(schema: ToolSchema, filter: string, v: unknown): string {
   if (v === null || typeof v === "number" || typeof v === "boolean") return pyRepr(v);
   const allowed = hasOwn(schema.filterValues, filter) ? schema.filterValues[filter] : undefined;
   if (Array.isArray(allowed) && allowed.some((a) => a === v)) return pyRepr(v);
-  if (typeof v === "string" && SAFE_LABEL.test(v)) return pyRepr(v);
+  if (typeof v === "string" && DIGITS.test(v)) return pyRepr(v);
   return opaque(v);
 }
 
@@ -168,6 +174,16 @@ export class DigestGuard {
       this.schemas[name] = s instanceof ToolSchema ? s : new ToolSchema(s);
     }
     this.options = options;
+  }
+
+  /**
+   * Record a fixed note (one of NOTES) about the whole run, for example that
+   * some of its calls were dropped. It is rendered as an anomaly line, so a
+   * digest with such a note never reads as clean. Other text is replaced by a
+   * fixed note.
+   */
+  noteRun(note: string): void {
+    this.state(SESSION_GROUP, "").notes.add(KNOWN_NOTES.has(note) ? note : NOTES.inspectFailed);
   }
 
   /** Clear all observations. */
@@ -340,11 +356,11 @@ export class DigestGuard {
     const items: unknown[] = pythonTruthy(rawItems) && Array.isArray(rawItems) ? rawItems : [];
     if (pythonTruthy(rawItems) && !Array.isArray(rawItems)) st.notes.add(NOTES.itemsNotList);
     st.calls += 1;
-    const total = readPath(resp, shape.total);
+    const total = shape.total === null ? { found: false, value: undefined } : readPath(resp, shape.total);
     if (total.found) st.total = total.value;
     const loc = st.loc;
     let more = false;
-    const hm = readPath(resp, shape.hasMore);
+    const hm = shape.hasMore === null ? { found: false, value: undefined } : readPath(resp, shape.hasMore);
     if (shape.nextCursor !== undefined) {
       const nc = readPath(resp, shape.nextCursor).value;
       const hasNext = nc !== undefined && nc !== null && nc !== "";

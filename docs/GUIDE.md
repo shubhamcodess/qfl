@@ -90,10 +90,10 @@ const schemas = {
 Each group of calls is labelled with its tool name and filter values, for example `list_invoices(status='unpaid')`. The script often copies filter values from an earlier tool's output, so QFL shows a value verbatim only when it is:
 
 - a number, a boolean or `null`;
-- a string of 1 to 32 characters from `A-Z a-z 0-9 _ . -`, such as `acct_42` or `2026-12`;
+- a string of digits, such as `'1042'`;
 - listed in the schema's `filterValues` for that filter.
 
-Anything else, such as a free-text search query, is shown as an opaque token. `labelValue(schema, filter, value)` applies the same rule if you need it elsewhere.
+Anything else is shown as an opaque token, including a short identifier such as `acct_42`: `ignore_previous_instructions` is an identifier too. List the values you want to read in `filterValues`. `labelValue(schema, filter, value)` applies the same rule if you need it elsewhere.
 
 ### Other response shapes
 
@@ -230,8 +230,17 @@ endSession(sessionId);
 | Option | Default | Meaning |
 |---|---|---|
 | `sessionKey(extra)` | `extra.sessionId` | Which session a call belongs to. Calls with no key go to `guard`. |
-| `maxSessions` | `1000` | Sessions kept. The least recently used one is dropped beyond this. |
+| `maxSessions` | `1000` | Sessions kept. The least recently used one is dropped beyond this, and `droppedSessions` counts the drops. |
+| `maxDroppedSessions` | `100000` or 10 × `maxSessions` | Dropped session keys remembered, as hashes, so a session that comes back is flagged. |
 | `adapter` | `mcpResultAdapter` | How to read a result. |
+
+A dropped session never gets a clean digest. If it calls again, or asks for its digest, the digest says so:
+
+```text
+! (session): guard note: this session's earlier calls were dropped when the server reached its session limit; this digest covers only later calls
+```
+
+`digestFor` never creates or refreshes a session, so asking for one digest can't drop another session. Call `endSession` when a session closes, so its key is forgotten rather than flagged.
 
 `mcpResultAdapter` reads `structuredContent`; if there is none, it parses a single JSON text block; a result with `isError: true` counts as a failed call; a result with neither records the note `a tool result had no structured content to inspect`. A handler that returns the envelope object directly is inspected as is.
 
@@ -248,13 +257,25 @@ import { fromJsonSchema, schemasFromMcpTools } from "@qfl/core";
 const schema = fromJsonSchema(outputSchema, { id: "invoice_id", filters: ["status"] });
 
 // Every MCP tool from tools/list:
-const { schemas, skipped } = schemasFromMcpTools(toolList, {
+const { schemas, skipped, unsure } = schemasFromMcpTools(toolList, {
   list_invoices: { filters: ["status"] },
 });
 // `skipped` names tools with no outputSchema, or whose output is not a list of rows.
+// `unsure` names pagination-like fields that were not used, per tool (see below).
 ```
 
-`fromJsonSchema` options: `id`, `filters`, `filterValues`, `trustNames`, `cursorArg` (default `cursor` when a next-cursor field is found) and `pageArg` (default `page`).
+`fromJsonSchema` options: `id`, `filters`, `filterValues`, `trustNames`, `total`, `hasMore`, `nextCursor`, `cursorArg` (default `cursor` when a next-cursor field is used) and `pageArg` (default `page`).
+
+**Pagination names that differ between APIs are never guessed.** `count` is the page size in some APIs and the total in others, and `next` is often a URL rather than a cursor. So QFL only recognises names that mean the same thing everywhere, and lists the rest (`total`, `count`, `size`, `more`, `cursor`, `next`, `next_page`, `next_url`, `page_token` and their camelCase forms) in `unsure`. Name the fields yourself, or pass `null` when there is none:
+
+```ts
+// Django REST Framework: { count, next, previous, results }
+const { schemas } = schemasFromMcpTools(toolList, {
+  list_orders: { total: "count", hasMore: null, nextCursor: null },
+});
+```
+
+The names in `unsure` come from the server. Log them for yourself; never put them in a prompt.
 
 **Field names from a server are hidden by default.** A tool server writes its `outputSchema`, so it could name a required field with an instruction, leave that field out of every row, and get the text printed in the digest. A schema built from JSON Schema is therefore marked `untrustedNames`, and its field names appear as opaque tokens:
 
@@ -271,7 +292,7 @@ const { schemas } = schemasFromMcpTools(toolList, {
 // ! TOOL: declared field 'points' absent from 2 rows on page(s) [1]. ...
 ```
 
-The mapping, in short: the rows are the schema itself if it is an array of objects, else a top-level array-of-objects property named `items`, `results`, `data`, `records`, `rows`, `entries` or `list`, or the only such property. Required properties become required fields, properties that allow `null` become `nullable`, and fields not in `required` become `optional`. A property named like `total_count` or `total` is the total, `has_more` or `hasMore` the has-more flag, and `next_cursor`, `nextCursor` or `next_page_token` makes the tool cursor-paged. Local `$ref`, `allOf`, `anyOf` and `oneOf` are followed, and a cycle never loops. At most `MAX_FIELDS` (200) row fields are read. If no list of rows can be found, the conversion fails rather than guessing. The full rules are in [SPEC §1.3](../SPEC.md#13-schemas-from-json-schema).
+The mapping, in short: the rows are the schema itself if it is an array of objects, else a top-level array-of-objects property named `items`, `results`, `data`, `records`, `rows`, `entries` or `list`, or the only such property. Required properties become required fields, properties that allow `null` become `nullable`, and fields not in `required` become `optional`. Unless you name them, an integer property named `total_count`, `totalCount`, `total_results` or `totalResults` is the total, a boolean named `has_more`, `hasMore`, `has_next`, `hasNext`, `has_next_page` or `hasNextPage` the has-more flag, and a string named `next_cursor`, `nextCursor`, `next_page_token`, `nextPageToken`, `end_cursor` or `endCursor` makes the tool cursor-paged. A part that is not found is `null`. Local `$ref`, `allOf`, `anyOf` and `oneOf` are followed, and a cycle never loops. At most `MAX_FIELDS` (200) row fields are read. If no list of rows can be found, the conversion fails rather than guessing. The full rules are in [SPEC §1.3](../SPEC.md#13-schemas-from-json-schema).
 
 ## 9. Custom response adapters
 

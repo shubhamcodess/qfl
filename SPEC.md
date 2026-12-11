@@ -20,7 +20,7 @@ For each tool name, a declaration:
 | `fields` | `{name: {"type": "str"|"num"|"int"|"bool"|"any", "enum": [...], "optional": bool, "nullable": bool}}` |
 | `filters` | argument names echoed in the call label (§2.1) |
 | `filterValues` | optional `{filter: [values]}`: values safe to show verbatim in the label (§2.1) |
-| `response` | optional: where the response keeps `items`, `total`, `hasMore` and `nextCursor` (keys or dotted paths; defaults `items`, `total_count`, `has_more`, none). `items: ""` means the response itself is the list of rows |
+| `response` | optional: where the response keeps `items`, `total`, `hasMore` and `nextCursor` (keys or dotted paths; defaults `items`, `total_count`, `has_more`, none). `items: ""` means the response itself is the list of rows; `total: null` or `hasMore: null` means the response has no such field |
 | `request` | optional: the request arguments that select a page, `page` (default `page`) and `cursor` (none) |
 | `untrustedNames` | optional bool: the field names and the `id` name were written by someone other than the client (a tool server). The digest then shows them as opaque tokens, except names in `shownNames` (§2.2) |
 | `shownNames` | optional list of field names that may be shown verbatim even when `untrustedNames` is set |
@@ -74,12 +74,21 @@ tool's `outputSchema` (`fromJsonSchema`, `schemasFromMcpTools`). Local `$ref`s
   that allows `null` is `nullable`.
 - **id:** the caller's choice, else `id` if present, else the first required
   string or integer field.
-- **Pagination:** the first numeric property named `total_count`, `totalCount`,
-  `total`, `count`, `total_results` or `totalResults`; the first boolean named
-  `has_more`, `hasMore`, `more`, `has_next` or `hasNext`; the first string named
-  `next_cursor`, `nextCursor`, `next_page_token`, `nextPageToken`, `cursor` or
-  `next` (which makes the tool cursor-paged, with request argument `cursor`
-  unless the caller names another).
+- **Pagination:** the caller's `total`, `hasMore` and `nextCursor` options when
+  given (a key or dotted path, or `null` for none). Otherwise only names that
+  mean the same thing in every API are recognised: for the total, an integer (else
+  numeric) property named `total_count`, `totalCount`, `total_results` or
+  `totalResults`; for has-more, a boolean named `has_more`, `hasMore`, `has_next`,
+  `hasNext`, `has_next_page` or `hasNextPage`; for the next cursor, a string named
+  `next_cursor`, `nextCursor`, `next_page_token`, `nextPageToken`, `end_cursor` or
+  `endCursor` (which makes the tool cursor-paged, with request argument `cursor`
+  unless the caller names another). With none found, that part is `null`.
+- **Ambiguous names are never guessed.** `total`, `count`, `size`, `more`,
+  `cursor`, `next`, `next_page`, `nextPage`, `next_url`, `nextUrl`, `page_token`
+  and `pageToken` mean different things in different APIs (`count` is the page
+  size in some and the total in others; `next` is often a URL). They are used only
+  when the caller names them, and `schemasFromMcpTools` lists the unused ones per
+  tool in `unsure`.
 - **envelope:** every top-level property.
 - **Names are untrusted.** The property names come from the server, so the schema
   is marked `untrustedNames` (§2.2). The caller can vouch for names: `trustNames: true`
@@ -118,8 +127,12 @@ digest through the label. So `label_value(f, v)` is:
 1. `repr(v)` (the *Python* repr, e.g. `'unpaid'`, `None`, `True`) when `v` is
    null, a number or a boolean;
 2. `repr(v)` when `v` is listed in the schema's `filterValues[f]`;
-3. `repr(v)` when `v` is a string matching `^[A-Za-z0-9_.-]{1,32}$`;
+3. `repr(v)` when `v` is a string of digits matching `^-?[0-9]{1,18}$`;
 4. otherwise `opaque(v)` (§4).
+
+Only the client chooses what is shown verbatim. A short identifier is not enough:
+`ignore_previous_instructions` is a valid identifier. (v0.2 drafts showed strings
+matching `^[A-Za-z0-9_.-]{1,32}$`; list such values in `filterValues` instead.)
 
 Page numbers in anomaly lines follow the same idea: a page that is an integer,
 or a string of up to nine digits, is printed as a number; anything else is
@@ -148,6 +161,20 @@ A guard error (non-object response, non-object item, uninspectable result) is
 recorded as a note and never raised. Notes are drawn from a fixed set written by
 the implementation (for example `an item was not a mapping`); they never contain
 tool-supplied text.
+
+A note about the whole run rather than one tool is kept in a group named
+`(session)` with an empty label, and rendered like any note-only group:
+`! (session): guard note: {note}`. It counts as an anomaly line, so a digest with
+such a note never ends with `No anomalies detected.`
+
+**Dropped sessions.** The MCP adapter keeps one guard per session and drops the
+least recently used one after `maxSessions`. It remembers the hashes of dropped
+session keys (up to `maxDroppedSessions`, default the larger of 100,000 and
+10 × `maxSessions`). When a dropped session makes another call or asks for its
+digest, its new guard carries the note `this session's earlier calls were dropped
+when the server reached its session limit; this digest covers only later calls`.
+Ending a session with `endSession` forgets it, so it is not flagged. Asking for a
+digest never creates or refreshes a session.
 
 ## 3. Text output
 

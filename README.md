@@ -1,13 +1,7 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/mark-dark.svg">
-  <img src="assets/brand/mark-light.svg" alt="QFL logo: a tick with a gap in it" width="96" height="96" align="left">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+  <img src="assets/header-light.svg" alt="QFL: quiet-fault lint for code-mode agents" width="640">
 </picture>
-
-# QFL
-
-**Quiet-fault lint for code-mode agents.**
-
-<br clear="left">
 
 Your agent's script got `200 OK` and printed an answer. QFL tells the agent what the tools quietly got wrong, without letting tool text into its prompt.
 

@@ -4,6 +4,13 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-11
+
+### Fixed
+
+- The README's images, buttons and links now work on npmjs.com. They used paths relative to the repository root, which npm resolves against the package's `ts/` folder, so the images were broken there. They now use full GitHub addresses. No code changes.
+- The README installs a GitHub release download from the latest release, so it no longer names a version.
+
 ## [1.0.2] — 2026-12-11
 
 ### Changed
@@ -101,7 +108,8 @@ Development version. It was never tagged or published.
 - MCP-style handler adapter and `qfl check` replay CLI.
 - Golden format fixtures, paper corpus checks, and seeded-fault evaluation suites.
 
-[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.3
 [1.0.2]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.2
 [1.0.1]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.1
 [1.0.0]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0

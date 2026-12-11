@@ -35,7 +35,7 @@ Download the tarball and `SHA256SUMS` from the release page, then:
 
 ```bash
 sha256sum -c SHA256SUMS
-gh attestation verify qfl-1.0.2.tgz --repo shubhamcodess/qfl
+gh attestation verify qfl-1.0.3.tgz --repo shubhamcodess/qfl
 ```
 
 `gh attestation verify` checks that the file was built by this repository's release workflow. A tarball that fails either check did not come from a release of this repository.

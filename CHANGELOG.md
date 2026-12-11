@@ -4,6 +4,13 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ## [Unreleased]
 
+## [1.0.2] — 2026-12-11
+
+### Changed
+
+- The npm package is now named `@shubhamcodess/qfl`: install it with `npm install @shubhamcodess/qfl` and import from `"@shubhamcodess/qfl"` and `"@shubhamcodess/qfl/mcp"`. npm refused the unscoped `qfl` from 1.0.1 as too similar to existing packages, so 1.0.1 was never published to npm. The unscoped `qfl` and the `@qfl` scope on npm don't belong to this project. The code is the same as in 1.0.0, and the command-line tool is still `qfl`.
+- The release tarball keeps the name `qfl-X.Y.Z.tgz`.
+
 ## [1.0.1] — 2026-12-11
 
 ### Changed
@@ -93,6 +100,7 @@ Development version. It was never tagged or published.
 - MCP-style handler adapter and `qfl check` replay CLI.
 - Golden format fixtures, paper corpus checks, and seeded-fault evaluation suites.
 
-[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.2
 [1.0.1]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.1
 [1.0.0]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0

@@ -1,6 +1,6 @@
 name: Release
 
-# Builds qfl from a version tag and publishes a GitHub release with the
+# Builds @shubhamcodess/qfl from a version tag and publishes a GitHub release with the
 # npm tarball, its SHA-256 checksum and a signed build provenance attestation.
 # Release notes come from that version's section of CHANGELOG.md.
 #
@@ -50,8 +50,10 @@ jobs:
       - name: Pack
         run: |
           mkdir -p ../out/assets
-          npm pack --pack-destination ../out/assets
+          packed="$(npm pack --pack-destination ../out/assets --json | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8"))[0].filename)')"
+          # Release assets keep a stable name, whatever the npm package is called.
           tarball="qfl-${VERSION}.tgz"
+          if [ "$packed" != "$tarball" ]; then mv "../out/assets/${packed}" "../out/assets/${tarball}"; fi
           test -f "../out/assets/${tarball}"
           tar -tzf "../out/assets/${tarball}"
       - name: Checksums

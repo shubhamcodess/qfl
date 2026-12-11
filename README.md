@@ -45,10 +45,10 @@ In [the paper behind QFL](docs/RESEARCH.md), two small models in plain code mode
 ## Install
 
 ```bash
-npm install qfl
+npm install @shubhamcodess/qfl
 ```
 
-QFL is published to npm as [`qfl`](https://www.npmjs.com/package/qfl) with a provenance statement that ties each version to the workflow run that built it; check an installed copy with `npm audit signatures`. Every version is also a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) with the same tarball, a SHA-256 checksum and a signed build provenance attestation:
+QFL is published to npm as [`@shubhamcodess/qfl`](https://www.npmjs.com/package/@shubhamcodess/qfl) with a provenance statement that ties each version to the workflow run that built it; check an installed copy with `npm audit signatures`. Every version is also a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) with the same tarball, a SHA-256 checksum and a signed build provenance attestation:
 
 ```bash
 gh release download --repo shubhamcodess/qfl --pattern '*qfl-*.tgz'
@@ -59,7 +59,7 @@ npm install ./*qfl-*.tgz
 `gh release download` with no tag takes the latest release. Without the GitHub CLI, download the `.tgz` from the [latest release](https://github.com/shubhamcodess/qfl/releases/latest) page and run the last line in the same folder.
 
 > [!IMPORTANT]
-> The package is `qfl`, not `@qfl/core`. The `@qfl` scope on npm doesn't belong to this project, so don't install anything under it. See [SECURITY.md](SECURITY.md#getting-qfl-safely).
+> The npm package is `@shubhamcodess/qfl`. The unscoped `qfl` and anything under the `@qfl` scope on npm don't belong to this project, so don't install them. See [SECURITY.md](SECURITY.md#getting-qfl-safely).
 
 QFL is an ESM package for Node.js 20 or newer, written in TypeScript with types included.
 
@@ -68,7 +68,7 @@ QFL is an ESM package for Node.js 20 or newer, written in TypeScript with types 
 **1. Declare what a response should look like.**
 
 ```ts
-import { DigestGuard, renderDigest } from "qfl";
+import { DigestGuard, renderDigest } from "@shubhamcodess/qfl";
 
 const guard = new DigestGuard({
   list_invoices: {
@@ -124,7 +124,7 @@ The field the tool renamed (`amount_due`) appears only as a hash, so a tool can'
 QFL belongs where your runtime hands tool functions to the sandbox and collects the script's output. Use one guard per run:
 
 ```ts
-import { DigestGuard, renderDigest } from "qfl";
+import { DigestGuard, renderDigest } from "@shubhamcodess/qfl";
 
 const base = new DigestGuard(schemas);         // build once
 
@@ -143,7 +143,7 @@ async function runAgentScript(code: string) {
 Running an MCP server instead? `guardMcpTools` does the same for each MCP session:
 
 ```ts
-import { guardMcpTools } from "qfl/mcp";
+import { guardMcpTools } from "@shubhamcodess/qfl/mcp";
 
 const { handlers, digestFor, endSession } = guardMcpTools(myHandlers, schemas);
 server.registerTool("list_invoices", config, handlers.list_invoices);

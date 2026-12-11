@@ -1,18 +1,21 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>QFL · quiet-fault lint for code-mode agents</title>
   <meta name="description" content="QFL checks every tool response an agent's script receives and tells the model what came back incomplete, without passing the tool's own text along. From the paper The Blind Script." />
-  <meta name="claude:search" content="The product page for QFL, a library that checks tool responses in code-mode AI agents. A calm research-lab page on warm paper: a glass card that replays an agent run in the hero, then a pinned section where six quiet tool faults pass by one card at a time." />
-  <meta name="theme-color" content="#f1f0eb" />
+  <meta name="claude:search" content="The product page for QFL, a library that checks tool responses in code-mode AI agents. A research-lab page over a live star field: a tilting glass card that replays an agent run, a card for the paper with its abstract and results, a pinned section where six quiet tool faults pass by, and a three-step explanation of how QFL works." />
+  <meta name="theme-color" content="#05060c" />
   <link rel="icon" href="./assets/logo-mark-gGtRn15Z.svg" type="image/svg+xml" />
   <script>
-    try { const t = localStorage.getItem("qfl.theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+    try {
+      const t = localStorage.getItem("qfl.theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    } catch {}
   </script>
-  <script type="module" crossorigin src="./assets/index-DO1O7Gao.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Crr0Gx_J.css">
+  <script type="module" crossorigin src="./assets/index-CoZwCJ2-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-QiiK18h0.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -25,8 +28,9 @@
         <a class="crumb-product" href="#top" aria-label="QFL, top of page"><span class="mark" aria-hidden="true"></span>QFL</a>
       </nav>
       <nav class="nav-links" aria-label="Sections">
+        <a href="#paper">Paper</a>
         <a href="#problem">Problem</a>
-        <a href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf">Paper</a>
+        <a href="#how">How it works</a>
         <a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md">Docs</a>
       </nav>
       <div class="nav-end">
@@ -42,63 +46,125 @@
     </div>
   </header>
 
+  <div class="sky" aria-hidden="true">
+    <div class="nebula"></div>
+    <canvas id="sky"></canvas>
+  </div>
+
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-h">
-      <div class="hero-field" aria-hidden="true">
-        <div class="grid"></div>
-        <div class="glow glow-a"></div>
-        <div class="glow glow-b"></div>
-      </div>
       <div class="hero-inner">
         <div class="hero-copy">
-          <h1 id="hero-h">The tool said 200&nbsp;OK.<br /><span class="soft">The answer was still wrong.</span></h1>
+          <p class="eyebrow">QFL 1.0 · From the paper <em>The Blind Script</em></p>
+          <h1 id="hero-h"><span class="h1-a">The tool said 200&nbsp;OK.</span> <span class="h1-b">The answer was still wrong.</span></h1>
           <p class="lede">Code-mode agents only see what their script prints. When a tool skips a page or renames a field, nothing raises an error, and the model reports a confident, wrong number. QFL checks every tool response and tells the model what came back incomplete, without passing the tool's own text along.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/shubhamcodess/qfl#quick-start">Get started</a>
-            <a class="btn btn-text" href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf">Read the paper <span aria-hidden="true">→</span></a>
+            <a class="btn btn-primary" href="https://github.com/shubhamcodess/qfl#quick-start">Get started <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="#paper">Read the paper</a>
           </div>
           <dl class="facts">
-            <div><dt>Faulty runs flagged by qwen3:4b, without and with QFL</dt><dd>3 <span class="to" aria-label="to">→</span> 36 <small>of 48</small></dd></div>
+            <div><dt>Faulty runs flagged by qwen3:4b, without and with QFL</dt><dd>3 <span class="to" aria-label="to">→</span> 36<small>/48</small></dd></div>
             <div><dt>Tool strings that reached a digest in 200 fuzz rounds</dt><dd>0</dd></div>
             <div><dt>Runtime dependencies</dt><dd>0</dd></div>
           </dl>
         </div>
 
-        <figure class="run" id="run" aria-label="An agent run, replayed. QFL catches a quiet tool fault.">
-          <div class="run-head">
-            <span class="run-title">Agent run</span>
-            <span class="run-fault" id="run-fault"></span>
+        <div class="stage" id="stage">
+          <div class="stage-glow" aria-hidden="true"></div>
+          <div class="deck" aria-hidden="true">
+            <div class="deck-card d2"><span id="deck-2"></span></div>
+            <div class="deck-card d1"><span id="deck-1"></span></div>
           </div>
-          <div class="run-progress" id="run-progress" aria-hidden="true"></div>
+          <figure class="run" id="run" aria-label="An agent run, replayed. QFL catches a quiet tool fault.">
+            <div class="run-shine" aria-hidden="true"></div>
+            <div class="run-head">
+              <span class="run-title"><span class="live" aria-hidden="true"></span>Agent run</span>
+              <span class="run-meta">list_invoices · seed 7</span>
+            </div>
+            <div class="run-tabs" id="run-tabs" role="group" aria-label="Replayed faults"></div>
 
-          <div class="run-body" id="run-body">
-            <div class="msg msg-user">
-              <span class="who">You</span>
-              <p>What's the total of our unpaid invoices?</p>
+            <div class="run-body" id="run-body">
+              <div class="msg msg-user">
+                <span class="who">You</span>
+                <p>What's the total of our unpaid invoices?</p>
+              </div>
+              <ol class="calls" id="run-calls" aria-label="Tool calls"></ol>
+              <div class="qfl" id="run-qfl">
+                <span class="who"><span class="mark" aria-hidden="true"></span>QFL digest</span>
+                <p class="qfl-line"><span class="tag" id="run-qfl-tag"></span><span id="run-qfl-line"></span></p>
+              </div>
+              <div class="msg msg-agent" id="run-agent">
+                <span class="who">Agent</span>
+                <p><span class="first" id="run-first"></span><span class="second" id="run-second"></span></p>
+              </div>
             </div>
-            <ol class="calls" id="run-calls" aria-label="Tool calls"></ol>
-            <div class="qfl" id="run-qfl">
-              <span class="who"><span class="mark" aria-hidden="true"></span>QFL</span>
-              <p class="qfl-line"><span class="tag" id="run-qfl-tag"></span><span id="run-qfl-line"></span></p>
+            <figcaption class="run-foot">Tool calls and QFL's lines are computed in your browser by the library itself. The agent's replies are illustrative.</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="hero-paper">
+        <article class="paper" id="paper" aria-labelledby="paper-h">
+          <div class="paper-spot" aria-hidden="true"></div>
+          <header class="paper-meta">
+            <p class="eyebrow">Paper · November 2026</p>
+            <h2 id="paper-h">The Blind Script</h2>
+            <p class="paper-sub">Quiet tool faults in code-mode agents, and an injection-safe execution digest</p>
+            <p class="paper-by">Shubham Prakash · Independent researcher</p>
+            <ul class="paper-stats" aria-label="Study size">
+              <li><b>2,088</b> runs</li>
+              <li><b>4</b> local models</li>
+              <li><b>6</b> quiet-fault types</li>
+              <li><b>8</b> tasks</li>
+            </ul>
+            <div class="paper-actions">
+              <a class="btn btn-primary" href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf">Read the PDF</a>
+              <a class="btn btn-ghost" href="https://github.com/shubhamcodess/codemode-quiet-faults">Code and data</a>
+              <button class="btn btn-ghost" type="button" id="cite">Copy citation</button>
             </div>
-            <div class="msg msg-agent" id="run-agent">
-              <span class="who">Agent</span>
-              <p><span class="first" id="run-first"></span><span class="second" id="run-second"></span></p>
-            </div>
+          </header>
+
+          <div class="paper-body">
+            <section class="abstract" id="abstract" aria-label="Abstract">
+              <p class="label">Abstract</p>
+              <div class="abstract-text" id="abstract-text">
+                <p>Code-writing agents call tools from a script and see only what the script prints. This saves tokens, but the model no longer reads raw tool results. We ask what that costs when tools fail <em>quietly</em>: truncated or empty lists, duplicated pages, unit changes, renamed fields and null values, all returned without an error.</p>
+                <p>We built a fault-injection harness with four paginated tools, eight aggregation tasks and six quiet-fault types. Every fault is unit-tested to leave evidence in the raw responses, and answers are scored exactly against generated ground truth. We ran four small local models in 2,088 runs over two rounds, the second with full transcripts.</p>
+                <p>In plain code mode, the two models able to do the clean tasks gave a confident wrong answer on 88% (<code>gemma4:e4b</code>) and 90% (<code>qwen3:4b</code>) of faulty twins of tasks they answered correctly, and flagged 3 of 48 faulty cases each. An explicit validation instruction helped one model and not the other.</p>
+                <p>We propose an <em>execution digest</em>, which the runtime derives from the tools' declared output schemas and pagination envelope and appends to the script's output. A naive digest copies attacker-chosen text into the model's context. An injection-safe variant reports the same anomalies using only schema names, integers, page numbers and hashes. It raised detection to 24 of 48 for both models, with no measurable loss against the naive digest. An attributed variant labels each count anomaly as the agent's own under-reading or a tool-side inconsistency, and raised detection to 32 of 48 (<code>gemma4:e4b</code>) and 36 of 48 (<code>qwen3:4b</code>), with no false alarms for <code>qwen3:4b</code>.</p>
+                <p>The transcripts showed that <code>qwen3:4b</code>'s first attributed-digest result was depressed by the harness's end-of-budget message. The two smallest models could not do the clean tasks at all. A value that satisfies the declared schema remains invisible to any schema-derived check. No frontier model was tested.</p>
+              </div>
+              <button class="more" type="button" id="abstract-more" aria-expanded="false" aria-controls="abstract-text">Read the full abstract</button>
+            </section>
+
+            <figure class="result" id="result">
+              <figcaption>
+                <span class="label">Figure · Faulty cases flagged, of 48</span>
+                <span class="legend"><i class="k-a"></i>gemma4:e4b <i class="k-b"></i>qwen3:4b</span>
+              </figcaption>
+              <div class="bars" id="bars"></div>
+            </figure>
           </div>
-          <figcaption class="run-foot">Tool calls and QFL's lines are computed in your browser by the library itself. The agent's replies are illustrative.</figcaption>
-        </figure>
+        </article>
+      </div>
+
+      <div class="hero-foot">
+        <span>Quiet tool faults, made visible to the model</span>
+        <a href="#problem">Scroll to explore <span aria-hidden="true">↓</span></a>
       </div>
     </section>
 
     <section class="problem" id="problem" aria-labelledby="problem-h">
       <div class="problem-pin" id="problem-pin">
         <header class="problem-head">
-          <div class="problem-title">
-            <h2 id="problem-h">Six ways a tool fails without raising an error</h2>
-            <p>Every response below came back with status 200. The same careful script reads each one, follows every page, and prints a total that looks fine.</p>
+          <div class="sec-rule"><span>01 / The problem</span><span>Six quiet faults</span></div>
+          <div class="problem-row">
+            <div class="problem-title">
+              <h2 id="problem-h" class="display">Six ways a tool fails <span class="soft">without raising an error.</span></h2>
+              <p>Every response below came back with status 200. The same careful script reads each one, follows every page, and prints a total that looks fine.</p>
+            </div>
+            <nav class="problem-index" id="problem-index" aria-label="Faults"></nav>
           </div>
-          <nav class="problem-index" id="problem-index" aria-label="Faults"></nav>
         </header>
         <div class="track-wrap">
           <div class="track" id="track"></div>
@@ -110,8 +176,26 @@
       </div>
     </section>
 
-    <section class="next" aria-label="Coming next">
-      <p>The rest of the page, starting with the playground, is being rebuilt to this standard.</p>
+    <section class="how" id="how" aria-labelledby="how-h">
+      <div class="how-inner">
+        <div class="sec-rule"><span>02 / How it works</span><span>Three steps, one extra block</span></div>
+        <div class="how-headrow">
+          <h2 id="how-h" class="display">Wrap your tools. <span class="soft">The model reads one more block.</span></h2>
+          <p>QFL sits where your runtime hands tools to the sandbox. It watches each response against the schema you declare, and after the script ends it appends a short digest of what looked wrong.</p>
+        </div>
+
+        <div class="how-grid">
+          <ol class="steps" id="steps"></ol>
+          <div class="view" id="view">
+            <div class="view-head">
+              <span class="view-title" id="view-title">What the model sees</span>
+              <div class="seg" id="view-faults" role="radiogroup" aria-label="Fault to show"></div>
+            </div>
+            <pre class="view-body" id="view-body" tabindex="0" aria-live="polite"></pre>
+            <p class="view-foot" id="view-foot"></p>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 

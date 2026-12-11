@@ -1,6 +1,6 @@
 name: Publish to npm
 
-# Publishes @qfl/core to npm with a provenance statement. It runs only when the
+# Publishes qfl to npm with a provenance statement. It runs only when the
 # maintainer starts it by hand from a version tag (Actions > Publish to npm >
 # Run workflow, then pick the tag as the ref), never on a push or a pull
 # request, so pushing a tag only creates the GitHub release (release.yml).

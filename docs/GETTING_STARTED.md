@@ -8,13 +8,13 @@ This guide takes you from an ordinary paginated tool handler to an execution dig
 - An ESM TypeScript or JavaScript project
 - Tool handlers that return JSON-like objects, synchronously or as a Promise
 
-Install the package from the [v1.0.0 GitHub release](https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0):
+Install the package from npm:
 
 ```bash
-npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz
+npm install qfl
 ```
 
-> **Not on npm yet.** `@qfl/core` has not been published to npm, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than this repository's [releases](https://github.com/shubhamcodess/qfl/releases), which are built by [the release workflow](../.github/workflows/release.yml) and carry a checksum and a build provenance attestation. See [RELEASING.md](RELEASING.md#verifying-a-release).
+Each version is also attached to a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) as a tarball with a checksum and a build provenance attestation. See [RELEASING.md](RELEASING.md#verifying-a-release) to check one. The package is `qfl`; nothing under the `@qfl` scope on npm belongs to this project.
 
 ## The minimum response contract
 
@@ -26,7 +26,7 @@ qfl observes tool **responses**. For a list-style endpoint, declare:
 - `envelope`: accepted response properties; defaults to `items`, `page`, `has_more`, and `total_count`
 
 ```ts
-import { DigestGuard } from "@qfl/core";
+import { DigestGuard } from "qfl";
 
 const guard = new DigestGuard({
   list_invoices: {
@@ -66,7 +66,7 @@ The wrapper returns what the original handler returned (a Promise result settles
 After the agent has performed the related calls, render the digest and append it to the model-visible execution result:
 
 ```ts
-import { renderDigest } from "@qfl/core";
+import { renderDigest } from "qfl";
 
 await guard.settled(); // wait for calls still in flight
 const digest = renderDigest(guard.stats);

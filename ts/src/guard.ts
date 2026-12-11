@@ -10,7 +10,7 @@
  * wrapped handler is forwarded unchanged, so an MCP handler still receives its
  * `extra` (session, auth info, abort signal) as the second argument.
  */
-import { matchesType, ToolSchema, type SchemaDict } from "./schema.js";
+import { matchesType, readPath, ToolSchema, type SchemaDict } from "./schema.js";
 import { pyRepr } from "./pythonStr.js";
 import { opaque } from "./opaque.js";
 
@@ -35,6 +35,13 @@ export interface GroupStats {
   pending: number;
   /** The schema's id field, for messages that name it. */
   idField: string;
+  /**
+   * How the digest may show a declared name: true when the schema's names are
+   * the client's own (or the name is in `shownNames`), else it is shown opaque.
+   */
+  nameShown: (name: string) => boolean;
+  /** Cursor-paged tools: next cursor returned by the tool -> the page number it leads to. */
+  cursorPages: Map<unknown, number>;
   /** Pages on which each anomaly was seen, for the attributed digest (SPEC.md §3.2). */
   loc: PageLocations;
 }
@@ -87,6 +94,7 @@ export const NOTES = {
   itemNotMapping: "an item was not a mapping",
   inspectFailed: "the guard could not inspect a response",
   noStructured: "a tool result had no structured content to inspect",
+  itemsNotList: "the list of rows was not a list",
 } as const;
 
 const KNOWN_NOTES: ReadonlySet<string> = new Set(Object.values(NOTES));
@@ -134,6 +142,13 @@ export function labelValue(schema: ToolSchema, filter: string, v: unknown): stri
   if (Array.isArray(allowed) && allowed.some((a) => a === v)) return pyRepr(v);
   if (typeof v === "string" && SAFE_LABEL.test(v)) return pyRepr(v);
   return opaque(v);
+}
+
+/** Which declared names the digest may print verbatim (SPEC.md §2.1). */
+function nameRule(schema: ToolSchema): (name: string) => boolean {
+  if (!schema.untrustedNames) return () => true;
+  const shown = schema.shownNames;
+  return (n) => shown.has(n);
 }
 
 function asArgs(v: unknown): ToolArgs {
@@ -198,8 +213,8 @@ export class DigestGuard {
    */
   invoke(name: string, fn: ToolFn, thisArg: unknown, callArgs: unknown[]): unknown {
     const args = asArgs(callArgs[0]);
-    const page = args.page ?? 1;
     const st = this.safely(() => this.group(name, args));
+    const page = st ? this.safely(() => this.pageOf(name, st, args)) ?? 1 : 1;
     let res: unknown;
     try {
       res = (fn as (...a: unknown[]) => unknown).apply(thisArg, callArgs);
@@ -242,6 +257,25 @@ export class DigestGuard {
     }
   }
 
+  /**
+   * The page a call requests (SPEC.md §1.2). Page-numbered tools use the page
+   * argument (default 1). Cursor-paged tools number pages by following the
+   * chain of cursors: no cursor is page 1, and a cursor the tool returned on
+   * page n is page n + 1. A cursor the guard never saw keeps its own value,
+   * which the digest shows as an opaque token.
+   */
+  private pageOf(name: string, st: GroupStats, args: ToolArgs): unknown {
+    const schema = this.schemaFor(name);
+    if (!schema.cursorPaged) {
+      const p = hasOwn(args, schema.request.page) ? args[schema.request.page] : undefined;
+      return p ?? 1;
+    }
+    const arg = schema.request.cursor ?? "cursor";
+    const c = hasOwn(args, arg) ? args[arg] : undefined;
+    if (c === undefined || c === null || c === "") return 1;
+    return st.cursorPages.get(c) ?? c;
+  }
+
   private schemaFor(name: string): ToolSchema {
     return hasOwn(this.schemas, name) ? this.schemas[name] : new ToolSchema();
   }
@@ -264,6 +298,8 @@ export class DigestGuard {
         missing: new Map(), nulls: new Map(), badtype: new Map(),
         enum: new Map(), extra: new Set(), envelope: new Map(), notes: new Set(),
         errors: new Map(), pending: 0, loc: emptyLocations(), idField: this.schemaFor(name).id,
+        nameShown: nameRule(this.schemaFor(name)),
+        cursorPages: new Map(),
       };
       this.stats.set(key, st);
     }
@@ -285,34 +321,45 @@ export class DigestGuard {
       response = r.response;
     }
     try {
-      this.observe(st, name, args, response);
+      this.observe(st, name, page, response);
     } catch {
       st.notes.add(NOTES.inspectFailed);
     }
   }
 
-  private observe(st: GroupStats, name: string, args: ToolArgs, res: unknown): void {
+  private observe(st: GroupStats, name: string, page: unknown, res: unknown): void {
     const schema = this.schemaFor(name);
-    if (res === null || typeof res !== "object" || Array.isArray(res)) {
+    const shape = schema.response;
+    const bare = shape.items === "";
+    if (res === null || typeof res !== "object" || (Array.isArray(res) && !bare)) {
       st.notes.add(NOTES.notMapping);
       return;
     }
     const resp = res as Record<string, unknown>;
-    const rawItems = hasOwn(resp, "items") ? resp.items : undefined;
-    const items: unknown[] = pythonTruthy(rawItems) ? (rawItems as unknown[]) : [];
+    const rawItems = readPath(resp, shape.items).value;
+    const items: unknown[] = pythonTruthy(rawItems) && Array.isArray(rawItems) ? rawItems : [];
+    if (pythonTruthy(rawItems) && !Array.isArray(rawItems)) st.notes.add(NOTES.itemsNotList);
     st.calls += 1;
-    if (typeof resp.total_count === "number" && Number.isInteger(resp.total_count)) {
-      st.total = resp.total_count;
-    } else if (hasOwn(resp, "total_count")) {
-      st.total = resp.total_count;
-    }
-    const page = args.page ?? 1;
+    const total = readPath(resp, shape.total);
+    if (total.found) st.total = total.value;
     const loc = st.loc;
-    st.pages.set(page, Boolean(resp.has_more));
-    for (const [k, v] of Object.entries(resp)) {
-      if (!schema.envelope.includes(k)) {
-        st.envelope.set(k, v);
-        loc.envelope.add(page);
+    let more = false;
+    const hm = readPath(resp, shape.hasMore);
+    if (shape.nextCursor !== undefined) {
+      const nc = readPath(resp, shape.nextCursor).value;
+      const hasNext = nc !== undefined && nc !== null && nc !== "";
+      if (hasNext && typeof page === "number" && !st.cursorPages.has(nc)) st.cursorPages.set(nc, page + 1);
+      more = hm.found ? Boolean(hm.value) : hasNext;
+    } else {
+      more = Boolean(hm.value);
+    }
+    st.pages.set(page, more);
+    if (!Array.isArray(res)) {
+      for (const [k, v] of Object.entries(resp)) {
+        if (!schema.envelope.includes(k)) {
+          st.envelope.set(k, v);
+          loc.envelope.add(page);
+        }
       }
     }
     for (const it of items) {
@@ -329,9 +376,11 @@ export class DigestGuard {
       st.ids.add(rid);
       for (const [f, spec] of Object.entries(schema.fields)) {
         if (!hasOwn(item, f)) {
+          if (spec.optional) continue;
           bump(st.missing, f);
           mark(loc.missing, f, page);
         } else if (item[f] === null || item[f] === undefined) {
+          if (spec.nullable) continue;
           bump(st.nulls, f);
           mark(loc.nulls, f, page);
         } else if (!matchesType(item[f], spec.type)) {

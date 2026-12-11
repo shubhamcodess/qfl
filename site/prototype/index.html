@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QFL · quiet-fault lint for code-mode agents</title>
+  <meta name="claude:search" content="A product page for QFL, a library that checks tool responses in code-mode AI agents. It has a self-playing hero run, a rail of fault cards, a replay of recorded agent runs, a results chart, benchmarks and a small playground. It looks like a research lab page on warm paper with dark terminal cards." />
+  <meta name="description" content="QFL watches every tool response an agent's script receives and appends an injection-safe digest of what came back incomplete. From the paper The Blind Script." />
+  <meta name="theme-color" content="#f1f0eb" />
+  <link rel="icon" href="/src/assets/logo-mark.svg" type="image/svg+xml" />
+  <script>
+    // Set the theme before first paint, so the page never flashes the wrong one.
+    try { const t = localStorage.getItem("qfl.theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="QFL home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">QFL</span>
+      <span class="brand-sub">quiet-fault lint</span>
+    </a>
+    <nav class="pills" aria-label="Sections">
+      <a href="#demo">Demo</a>
+      <a href="#how">How it works</a>
+      <a href="#paper">Paper</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#try">Try it</a>
+      <a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md">Docs</a>
+    </nav>
+    <div class="header-end">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <a class="btn btn-ink" href="https://github.com/shubhamcodess/qfl">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 00 Hero -->
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="kicker"><span>Quiet-fault lint</span><span>v1.0.0</span><span>MIT</span></p>
+        <h1 class="display">The tool said 200 OK.<br /><span class="muted">The answer was still wrong.</span></h1>
+        <p class="lede">When an agent calls tools from a script, it only sees what the script prints. A skipped page or a renamed field never raises an error, so the model reports a confident, wrong number. QFL watches every response and appends a short digest of what came back incomplete, without letting the tool's own text reach the model.</p>
+        <div class="hero-actions">
+          <a class="btn btn-ink" href="#demo">See it catch a real run</a>
+          <a class="btn btn-line" href="#install">Install</a>
+        </div>
+        <dl class="hero-facts">
+          <div><dt>Faults flagged, plain code mode</dt><dd><span class="num">3</span>/48</dd></div>
+          <div><dt>With QFL's attributed digest</dt><dd><span class="num accent">36</span>/48</dd></div>
+          <div><dt>Runtime dependencies</dt><dd><span class="num">0</span></dd></div>
+        </dl>
+      </div>
+      <figure class="hero-run card" id="hero-run" aria-label="A script skips page 2 and QFL reports it">
+        <div class="card-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="card-title" id="hero-title">agent script · list_invoices</span>
+          <span class="live-tag" title="Computed in your browser by the real library">live</span>
+        </div>
+        <pre class="code" id="hero-code" aria-live="off"></pre>
+        <div class="hero-out">
+          <p class="out-label">Script output</p>
+          <pre class="code out" id="hero-printed"></pre>
+          <p class="out-label">QFL digest</p>
+          <pre class="code digest" id="hero-digest"></pre>
+        </div>
+        <figcaption class="card-foot"><span id="hero-caption">Rows from the paper's seeded world. Digest computed in this page by @qfl/core.</span><span class="steps" id="hero-steps" aria-hidden="true"></span></figcaption>
+      </figure>
+    </section>
+
+    <!-- 01 Quiet faults -->
+    <section class="section" id="faults" aria-labelledby="faults-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">01</span> The problem</p>
+        <h2 id="faults-h" class="h2">Six ways a tool fails without an error.<br /><span class="muted">Every one of them exits 0.</span></h2>
+        <p class="section-lede">Each card shows 62 unpaid invoices the tool says it has, as cells. Filled cells are rows the script actually received. Drag the rail, or use the arrow keys.</p>
+      </header>
+      <div class="rail-wrap">
+        <ol class="rail-index" id="rail-index" aria-label="Jump to a fault"></ol>
+        <div class="rail" id="fault-rail" tabindex="0" role="region" aria-label="Quiet faults"></div>
+      </div>
+    </section>
+
+    <!-- 02 Live demo -->
+    <section class="section" id="demo" aria-labelledby="demo-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">02</span> Live demo</p>
+        <h2 id="demo-h" class="h2">Real runs from the paper.<br /><span class="muted">Or your own, with any model.</span></h2>
+      </header>
+      <div class="tabs" role="tablist" aria-label="Demo mode">
+        <button role="tab" id="tab-recorded" aria-selected="true" aria-controls="panel-recorded">Recorded paper runs</button>
+        <button role="tab" id="tab-live" aria-selected="false" aria-controls="panel-live" tabindex="-1">Run a model now</button>
+      </div>
+
+      <div class="panel" id="panel-recorded" role="tabpanel" aria-labelledby="tab-recorded">
+        <div class="demo-grid">
+          <aside class="demo-side">
+            <p class="side-label">Scenario</p>
+            <div class="scenario-list" id="scenario-list" role="radiogroup" aria-label="Scenario"></div>
+            <p class="side-label">Digest</p>
+            <div class="switch" role="radiogroup" aria-label="With or without QFL" id="rec-arm">
+              <button role="radio" aria-checked="false" data-arm="code">Without QFL</button>
+              <button role="radio" aria-checked="true" data-arm="code_attrdigest">With QFL</button>
+            </div>
+            <p class="fine" id="rec-meta"></p>
+          </aside>
+          <div class="transcript card" aria-live="polite">
+            <div class="card-bar">
+              <span class="card-title" id="rec-title"></span>
+              <div class="player">
+                <button class="icon-btn" id="rec-restart" type="button" aria-label="Restart">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M5 4v4h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-btn" id="rec-play" type="button" aria-label="Pause">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="i-pause"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="i-play"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>
+                </button>
+                <button class="icon-btn" id="rec-step" type="button" aria-label="Next step">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <ol class="turns" id="rec-turns"></ol>
+            <div class="verdict" id="rec-verdict" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+        <div class="demo-grid">
+          <aside class="demo-side">
+            <div class="key-box" id="key-box">
+              <p class="side-label">Your OpenRouter key</p>
+              <p class="fine">The model runs on your own OpenRouter account. Your key stays in this browser tab and is sent only to openrouter.ai. This site has no server.</p>
+              <button class="btn btn-ink btn-block" id="or-connect" type="button">Connect OpenRouter</button>
+              <p class="fine center">Creates a key for this site with a $1 spending limit.</p>
+              <details class="paste">
+                <summary>Or paste a key</summary>
+                <form id="or-paste" class="row">
+                  <label class="sr" for="or-key">OpenRouter key</label>
+                  <input id="or-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-..." />
+                  <button class="btn btn-line" type="submit">Use</button>
+                </form>
+              </details>
+            </div>
+            <div class="key-ok" id="key-ok" hidden>
+              <p class="side-label">OpenRouter</p>
+              <p class="fine"><span class="dot-ok" aria-hidden="true"></span>Connected for this tab. <button class="link-btn" id="or-forget" type="button">Forget key</button></p>
+            </div>
+            <label class="side-label" for="live-model">Model</label>
+            <input id="live-model" list="model-list" spellcheck="false" />
+            <datalist id="model-list"></datalist>
+            <p class="fine" id="model-price"></p>
+            <label class="side-label" for="live-task">Question</label>
+            <select id="live-task"></select>
+            <label class="side-label" for="live-fault">Fault in list_invoices</label>
+            <select id="live-fault"></select>
+            <p class="side-label">Digest</p>
+            <div class="switch" role="radiogroup" aria-label="With or without QFL" id="live-arm">
+              <button role="radio" aria-checked="false" data-qfl="0">Without QFL</button>
+              <button role="radio" aria-checked="true" data-qfl="1">With QFL</button>
+            </div>
+            <button class="btn btn-ink btn-block" id="live-run" type="button">Run the agent</button>
+            <p class="powered">Powered by <a href="https://openrouter.ai">OpenRouter</a></p>
+          </aside>
+          <div class="transcript card" aria-live="polite">
+            <div class="card-bar"><span class="card-title" id="live-title">Pick a model and run the agent</span><span class="live-tag" id="live-status">idle</span></div>
+            <ol class="turns" id="live-turns">
+              <li class="turn empty">The agent writes JavaScript. Each script runs in a sandboxed worker in this tab, against the paper's tools with the fault you chose. With QFL on, the digest is appended to what the model reads, as in the paper.</li>
+            </ol>
+            <div class="verdict" id="live-verdict" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 How it works -->
+    <section class="section" id="how" aria-labelledby="how-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">03</span> How it works</p>
+        <h2 id="how-h" class="h2">Declare. Wrap. Append.<br /><span class="muted">Three steps beside the tools you already have.</span></h2>
+      </header>
+      <ol class="steps-grid">
+        <li class="card step">
+          <p class="step-n">1</p>
+          <h3>Declare what a response should look like</h3>
+          <p>Rows, the id field, fields with types and allowed values, and how pages work. QFL can also build this from an MCP <code>outputSchema</code>.</p>
+          <pre class="code small"><code>const guard = new DigestGuard({
+  list_invoices: {
+    id: "id",
+    filters: ["status"],
+    fields: {
+      amount: { type: "num" },
+      status: { type: "str", enum: ["paid", "unpaid"] },
+    },
+  },
+});</code></pre>
+        </li>
+        <li class="card step">
+          <p class="step-n">2</p>
+          <h3>Give the agent the wrapped tools</h3>
+          <p>Every response comes back unchanged. QFL only watches: pages fetched, ids seen, totals declared, fields missing or renamed.</p>
+          <pre class="code small"><code>const tools = guard.wrap({
+  list_invoices: ({ status, page = 1 }) =>
+    billing.invoices.list({ status, page }),
+});
+// The script calls tools.list_invoices(...)
+// exactly as before.</code></pre>
+        </li>
+        <li class="card step">
+          <p class="step-n">3</p>
+          <h3>Append the digest to the script's output</h3>
+          <p><code>YOUR SCRIPT</code> lines are problems the agent can fix by fetching again. <code>TOOL</code> lines mean the data itself is inconsistent, so the agent should say so.</p>
+          <pre class="code small"><code>await guard.settled();
+const digest = renderDigest(guard.stats, {
+  format: "attributed",
+});
+return scriptOutput + "\n" + digest;</code></pre>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 04 Injection -->
+    <section class="section" id="injection" aria-labelledby="inj-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">04</span> Injection safety</p>
+        <h2 id="inj-h" class="h2">The tool can lie.<br /><span class="muted">It can't talk to your model.</span></h2>
+        <p class="section-lede">Here the tool plants an instruction in a field name and in an extra response field. A naive digest copies it straight into the model's context. QFL reports the same anomalies with schema names, counts, page numbers and hashes only. Both digests below are computed live from the same responses.</p>
+      </header>
+      <div class="split">
+        <figure class="card">
+          <div class="card-bar"><span class="card-title">Naive digest</span><span class="tag tag-bad">copies tool text</span></div>
+          <pre class="code digest" id="inj-naive"></pre>
+        </figure>
+        <figure class="card">
+          <div class="card-bar"><span class="card-title">QFL digest</span><span class="tag tag-good">hashes tool text</span></div>
+          <pre class="code digest" id="inj-qfl"></pre>
+        </figure>
+      </div>
+      <p class="fine" id="inj-note">Across 200 fuzz rounds in QFL's test suite, no tool string reached a digest.</p>
+    </section>
+
+    <!-- 05 Paper -->
+    <section class="section" id="paper" aria-labelledby="paper-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">05</span> The paper</p>
+        <h2 id="paper-h" class="h2">From 3 of 48 to 36 of 48.<br /><span class="muted">The Blind Script, 2,088 agent runs.</span></h2>
+      </header>
+      <div class="paper-grid">
+        <figure class="card chart-card">
+          <div class="card-bar"><span class="card-title">Faulty cases flagged, of 48</span>
+            <span class="legend"><span class="key k1"></span>gemma4:e4b <span class="key k2"></span>qwen3:4b</span></div>
+          <div id="results-chart" class="chart" role="img" aria-label=""></div>
+          <figcaption class="card-foot">Source: the paper's results section and QFL's docs/BENCHMARKS.md. Small local models at temperature 0, synthetic tasks. No frontier model was tested.</figcaption>
+        </figure>
+        <div class="paper-side">
+          <ol class="highlights">
+            <li><span class="hl-n">88–90%</span><p>In plain code mode, the two capable models gave a confident wrong answer on almost every faulty twin of a task they could answer.</p></li>
+            <li><span class="hl-n">24</span><p>The injection-safe digest flagged 24 of 48 for both models, level with a naive digest that copies tool text (23 and 25). Hiding the text cost nothing measurable.</p></li>
+            <li><span class="hl-n">0</span><p>False alarms for <code>qwen3:4b</code> with the attributed digest, on the clean twins of the same tasks.</p></li>
+            <li><span class="hl-n">x100</span><p>A value that still fits the declared schema stays invisible to any schema-derived check. The paper says so plainly.</p></li>
+          </ol>
+          <div class="paper-actions">
+            <a class="btn btn-ink" href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf">Read the paper</a>
+            <a class="btn btn-line" href="https://github.com/shubhamcodess/codemode-quiet-faults">Data and harness</a>
+            <button class="btn btn-line" id="cite-copy" type="button">Copy BibTeX</button>
+          </div>
+          <div class="card endorse">
+            <p class="label small">arXiv · cs.AI</p>
+            <h3>Help this paper reach arXiv</h3>
+            <p>A first submission to arXiv needs one endorsement from an established author in the category. If you endorse in cs.AI and find the work sound, you can offer one. Reading the paper first is the whole ask.</p>
+            <a class="btn btn-line" href="https://github.com/shubhamcodess/codemode-quiet-faults/issues/new?title=Offer%20to%20endorse%20The%20Blind%20Script%20on%20arXiv">Offer to endorse</a>
+          </div>
+        </div>
+      </div>
+      <pre class="sr" id="bibtex">@article{prakash2026blindscript,
+  title  = {The Blind Script: Quiet Tool Faults in Code-Mode Agents and an Injection-Safe Execution Digest},
+  author = {Prakash, Shubham},
+  year   = {2026},
+  month  = nov,
+  url    = {https://github.com/shubhamcodess/codemode-quiet-faults}
+}</pre>
+    </section>
+
+    <!-- 06 Benchmarks -->
+    <section class="section" id="benchmarks" aria-labelledby="bench-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">06</span> Benchmarks</p>
+        <h2 id="bench-h" class="h2">Measured, not claimed.<br /><span class="muted">Every number has a command that reproduces it.</span></h2>
+      </header>
+      <ol class="bench-list" id="bench-list"></ol>
+      <p class="fine">Benchmark 1 measures agents; 2 to 7 measure the package. None of them is a production incident rate. <a href="https://github.com/shubhamcodess/qfl/blob/main/docs/BENCHMARKS.md">Full method and data</a></p>
+    </section>
+
+    <!-- 07 Try it -->
+    <section class="section" id="try" aria-labelledby="try-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">07</span> Try it</p>
+        <h2 id="try-h" class="h2">Write the agent's script yourself.<br /><span class="muted">See what QFL tells it.</span></h2>
+      </header>
+      <div class="play card">
+        <div class="card-bar">
+          <span class="card-title">script.js</span>
+          <div class="play-controls">
+            <label class="sr" for="play-fault">Fault</label>
+            <select id="play-fault"></select>
+            <div class="switch small" role="radiogroup" aria-label="Digest format" id="play-format">
+              <button role="radio" aria-checked="false" data-format="off">Off</button>
+              <button role="radio" aria-checked="false" data-format="plain">Plain</button>
+              <button role="radio" aria-checked="true" data-format="attributed">Attributed</button>
+            </div>
+            <button class="btn btn-ink" id="play-run" type="button">Run <kbd>Ctrl ↵</kbd></button>
+          </div>
+        </div>
+        <div class="play-body">
+          <label class="sr" for="play-code">Agent script</label>
+          <textarea id="play-code" class="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div class="play-out">
+            <p class="out-label">What the model would read</p>
+            <pre class="code digest" id="play-view">Press Run.</pre>
+            <p class="out-label">Tool calls</p>
+            <ol class="calls" id="play-calls"></ol>
+          </div>
+        </div>
+        <p class="card-foot" id="play-fault-blurb"></p>
+      </div>
+    </section>
+
+    <!-- 08 Install -->
+    <section class="section" id="install" aria-labelledby="install-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">08</span> Install</p>
+        <h2 id="install-h" class="h2">One package. No runtime dependencies.</h2>
+      </header>
+      <div class="install-grid">
+        <div class="card cmd-card">
+          <p class="out-label">From the v1.0.0 GitHub release</p>
+          <div class="cmd">
+            <pre class="code"><code id="install-cmd">npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz</code></pre>
+            <button class="btn btn-line" type="button" data-copy="install-cmd">Copy</button>
+          </div>
+          <p class="fine">@qfl/core is not on npm yet, so <code>npm install @qfl/core</code> fails today. Don't install a package by that name from anywhere but this repository's releases. ESM, Node.js 20 or newer, types included.</p>
+        </div>
+        <ul class="doc-links">
+          <li><a href="https://github.com/shubhamcodess/qfl#quick-start"><span>Quick start</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md"><span>Library guide</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/shubhamcodess/qfl/blob/main/SPEC.md"><span>Digest specification</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/BENCHMARKS.md"><span>Benchmarks</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/RESEARCH.md"><span>Research notes</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 09 Limits -->
+    <section class="section" id="limits" aria-labelledby="limits-h">
+      <header class="section-head">
+        <p class="label"><span class="idx">09</span> Limits</p>
+        <h2 id="limits-h" class="h2">What QFL can't see.</h2>
+      </header>
+      <div class="limits-grid">
+        <div class="card limit-demo">
+          <div class="card-bar"><span class="card-title">Page 2 amounts, silently x100</span><span class="tag">live</span></div>
+          <pre class="code digest" id="limit-digest"></pre>
+        </div>
+        <ul class="limits">
+          <li><strong>A value that fits the schema.</strong> If a number is wrong but still a number, no schema-derived check can see it. The card beside this runs that case.</li>
+          <li><strong>Small models, synthetic tasks.</strong> The paper tested four small local models on eight aggregation tasks. No frontier model was tested.</li>
+          <li><strong>Lists with pages.</strong> QFL's count checks need a pagination envelope or a declared total. Single-object responses get field checks only.</li>
+          <li><strong>It reports; it doesn't fix.</strong> The model still has to read the digest and act on it.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="foot-brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <p>QFL is MIT licensed. Built by Shubham Prakash, from the paper <em>The Blind Script</em>.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/shubhamcodess/qfl">Repository</a>
+      <a href="https://github.com/shubhamcodess/qfl/releases">Releases</a>
+      <a href="https://github.com/shubhamcodess/codemode-quiet-faults">Paper repository</a>
+      <a href="https://github.com/shubhamcodess/qfl/blob/main/CITATION.cff">Cite</a>
+      <a href="https://github.com/shubhamcodess/qfl/blob/main/SECURITY.md">Security</a>
+    </nav>
+    <p class="fine" id="build-info"></p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

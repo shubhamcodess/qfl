@@ -51,9 +51,12 @@ npm install @shubhamcodess/qfl
 QFL is published to npm as [`@shubhamcodess/qfl`](https://www.npmjs.com/package/@shubhamcodess/qfl) with a provenance statement that ties each version to the workflow run that built it; check an installed copy with `npm audit signatures`. Every version is also a [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest) with the same tarball, a SHA-256 checksum and a signed build provenance attestation:
 
 ```bash
-npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.2/qfl-1.0.2.tgz
-gh attestation verify qfl-1.0.2.tgz --repo shubhamcodess/qfl
+gh release download --repo shubhamcodess/qfl --pattern '*qfl-*.tgz'
+gh attestation verify ./*qfl-*.tgz --repo shubhamcodess/qfl
+npm install ./*qfl-*.tgz
 ```
+
+`gh release download` with no tag takes the latest release. Without the GitHub CLI, download the `.tgz` from the [latest release](https://github.com/shubhamcodess/qfl/releases/latest) page and run the last line in the same folder.
 
 > [!IMPORTANT]
 > The npm package is `@shubhamcodess/qfl`. The unscoped `qfl` and anything under the `@qfl` scope on npm don't belong to this project, so don't install them. See [SECURITY.md](SECURITY.md#getting-qfl-safely).

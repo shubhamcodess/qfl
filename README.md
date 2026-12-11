@@ -127,7 +127,7 @@ All checks are derived from the schema and pagination envelope you declare—qfl
 | Signal | Example |
 |---|---|
 | **Declared total mismatch** | The tool says `total_count=49,930`; the run saw 20 distinct rows. |
-| **Pagination left unfinished** | The last observed page says `has_more=true`. |
+| **Pagination left unfinished** | The last observed page says `has_more=true`, or returned a next cursor the script never followed. |
 | **Duplicate identities** | A later response repeats IDs already returned for the same query. |
 | **Required-shape drift** | A declared field is missing, `null`, or has the wrong type. |
 | **Enum drift** | `status` contains a value outside the declared set. |
@@ -196,7 +196,7 @@ The repository pins its digest output with golden fixtures and evaluates it on a
 
 | Suite | Scope | Current result |
 |---|---|---|
-| Format conformance | 17 plain and 13 attributed golden digest cases | 30/30 exact output matches; 10/10 attributed cases match the paper's Python guard |
+| Format conformance | 21 plain and 13 attributed golden digest cases | 34/34 exact output matches; 10/10 attributed cases match the paper's Python guard |
 | Paper corpus | 24 cases: 16 faulty, 8 clean | 16/16 faulty flagged; 8/8 clean cleared |
 | Real-world snapshots | Open Library and PokeAPI with seeded faults | 10/10 detectable faults flagged; 0 false alarms |
 | Hugging Face data | MCP-Atlas outputs with seeded faults | 7/7 detectable faults flagged; 0 false alarms |

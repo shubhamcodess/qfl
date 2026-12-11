@@ -94,6 +94,38 @@ What the adapter does:
 - **Sessions.** It keeps one guard per session, keyed by `extra.sessionId` (override with `sessionKey`). The least recently used session is dropped after `maxSessions` (default 1000). Calls without a session id go to `guard`.
 - **Undeclared tools** are passed through unchanged.
 
+If your tools already declare an `outputSchema`, build the qfl schemas from it instead of writing them by hand:
+
+```ts
+import { schemasFromMcpTools } from "@qfl/core";
+
+const { schemas, skipped } = schemasFromMcpTools(toolDefinitions, {
+  list_issues: { filters: ["project", "state"] },
+});
+// `skipped` names tools with no outputSchema, or whose output is not a list of rows.
+```
+
+Required properties become required fields, properties that allow `null` become `nullable`, and a `nextCursor`-style property makes the tool cursor-paged. See [SPEC §1.3](../SPEC.md) for the exact mapping.
+
+## Other response shapes
+
+The default envelope is `{ items, page, has_more, total_count }`. For any other shape, say where each part is:
+
+```ts
+const guard = new DigestGuard({
+  search: {
+    id: "uuid",
+    fields: { uuid: { type: "str" }, score: { type: "num" }, summary: { type: "str", optional: true } },
+    response: { items: "results", total: "meta.total", nextCursor: "meta.next" },
+    request: { cursor: "after" },
+  },
+  // A tool that returns a bare list of rows:
+  recent: { fields: { id: { type: "int" } }, response: { items: "" } },
+});
+```
+
+With a cursor, qfl numbers the pages by following the chain, so a next cursor the script never followed is reported like an unfetched page. Cursor values never appear in the digest. Mark a field `optional` if it may be absent and `nullable` if it may be null.
+
 ## Recorded-call replay
 
 The `qfl check` command lets you test a recording, review a regression, or run a fixture in CI without changing application code.

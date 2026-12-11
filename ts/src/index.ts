@@ -6,6 +6,13 @@ export {
   renderDigest, opaque, HEADER, SUBHEAD, ATTRIBUTION_LEGEND, TOOL_RERUN_NOTE, STATE_PERSISTS, STATE_FRESH,
   type RenderOptions,
 } from "./render.js";
-export { ToolSchema, matchesType, DEFAULT_ENVELOPE, type SchemaDict, type FieldSpec, type FieldType } from "./schema.js";
+export {
+  ToolSchema, matchesType, readPath, DEFAULT_ENVELOPE,
+  type SchemaDict, type FieldSpec, type FieldType, type ResponseShape, type RequestShape,
+} from "./schema.js";
 export { guardMcpTools, mcpResultAdapter, type McpGuardOptions, type GuardedMcpTools } from "./mcp.js";
 export { pyStr, pyRepr } from "./pythonStr.js";
+export {
+  fromJsonSchema, schemasFromMcpTools,
+  type FromJsonSchemaOptions, type McpToolDefinition,
+} from "./jsonschema.js";

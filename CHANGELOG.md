@@ -17,6 +17,12 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ### Added
 
+- Tools whose responses are not shaped like `{items, page, has_more, total_count}` can now be checked. A schema's `response` names where the rows, total, has-more flag and next cursor are (keys or dotted paths such as `meta.total`), `items: ""` handles a bare list, and `request` names the page or cursor argument.
+- Cursor pagination: pages are numbered by following the cursor chain, so an unfollowed next cursor is reported like an unfetched page. Cursor values never appear in the digest.
+- `optional` and `nullable` on a field, so a field that may be absent or null is not reported.
+- `fromJsonSchema()` and `schemasFromMcpTools()` build schemas from JSON Schema, including MCP `outputSchema`, with local `$ref`, `allOf`, `anyOf`/`oneOf` and nullability (SPEC §1.3).
+- A rows value that is not a list records the note `the list of rows was not a list`.
+
 - The paper's attributed digest, as an opt-in second format: `renderDigest(stats, { format: "attributed" })`, `digestFor(session, { format: "attributed" })` and `qfl check --attributed`. Each count problem is labelled YOUR SCRIPT (fetch the skipped or remaining pages) or TOOL (the responses themselves are inconsistent), and each anomaly names the pages it was seen on. When a TOOL line is present the digest says that running the same calls again will not change it, and `statePersists` lets the runtime say whether variables survive between scripts (SPEC §3.2, v0.2).
 - `spec/fixtures-attributed.json` with 13 golden cases, 10 of them checked against the paper's `guard_attr.py` by `spec/reference/compare_attributed.py`.
 

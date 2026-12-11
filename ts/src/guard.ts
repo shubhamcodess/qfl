@@ -33,6 +33,34 @@ export interface GroupStats {
   errors: Map<unknown, number>;
   /** Calls whose Promise had not settled yet. */
   pending: number;
+  /** The schema's id field, for messages that name it. */
+  idField: string;
+  /** Pages on which each anomaly was seen, for the attributed digest (SPEC.md §3.2). */
+  loc: PageLocations;
+}
+
+/** Requested pages (`args.page ?? 1`) on which each kind of anomaly occurred. */
+export interface PageLocations {
+  dup: Set<unknown>;
+  missing: Map<string, Set<unknown>>;
+  nulls: Map<string, Set<unknown>>;
+  badtype: Map<string, Set<unknown>>;
+  enum: Map<string, Set<unknown>>;
+  extra: Set<unknown>;
+  envelope: Set<unknown>;
+}
+
+export function emptyLocations(): PageLocations {
+  return {
+    dup: new Set(), missing: new Map(), nulls: new Map(), badtype: new Map(),
+    enum: new Map(), extra: new Set(), envelope: new Set(),
+  };
+}
+
+function mark(m: Map<string, Set<unknown>>, k: string, page: unknown): void {
+  let s = m.get(k);
+  if (!s) m.set(k, (s = new Set()));
+  s.add(page);
 }
 
 export type ToolArgs = Record<string, unknown>;
@@ -235,7 +263,7 @@ export class DigestGuard {
         calls: 0, ids: new Set(), dups: 0, total: undefined, pages: new Map(),
         missing: new Map(), nulls: new Map(), badtype: new Map(),
         enum: new Map(), extra: new Set(), envelope: new Map(), notes: new Set(),
-        errors: new Map(), pending: 0,
+        errors: new Map(), pending: 0, loc: emptyLocations(), idField: this.schemaFor(name).id,
       };
       this.stats.set(key, st);
     }
@@ -278,9 +306,14 @@ export class DigestGuard {
     } else if (hasOwn(resp, "total_count")) {
       st.total = resp.total_count;
     }
-    st.pages.set(args.page ?? 1, Boolean(resp.has_more));
+    const page = args.page ?? 1;
+    const loc = st.loc;
+    st.pages.set(page, Boolean(resp.has_more));
     for (const [k, v] of Object.entries(resp)) {
-      if (!schema.envelope.includes(k)) st.envelope.set(k, v);
+      if (!schema.envelope.includes(k)) {
+        st.envelope.set(k, v);
+        loc.envelope.add(page);
+      }
     }
     for (const it of items) {
       if (it === null || typeof it !== "object" || Array.isArray(it)) {
@@ -289,19 +322,34 @@ export class DigestGuard {
       }
       const item = it as Record<string, unknown>;
       const rid = hasOwn(item, schema.id) ? item[schema.id] : undefined;
-      if (st.ids.has(rid)) st.dups += 1;
+      if (st.ids.has(rid)) {
+        st.dups += 1;
+        loc.dup.add(page);
+      }
       st.ids.add(rid);
       for (const [f, spec] of Object.entries(schema.fields)) {
-        if (!hasOwn(item, f)) bump(st.missing, f);
-        else if (item[f] === null || item[f] === undefined) bump(st.nulls, f);
-        else if (!matchesType(item[f], spec.type)) bump(st.badtype, f);
-        else if (spec.enum && !spec.enum.some((e) => e === item[f])) {
+        if (!hasOwn(item, f)) {
+          bump(st.missing, f);
+          mark(loc.missing, f, page);
+        } else if (item[f] === null || item[f] === undefined) {
+          bump(st.nulls, f);
+          mark(loc.nulls, f, page);
+        } else if (!matchesType(item[f], spec.type)) {
+          bump(st.badtype, f);
+          mark(loc.badtype, f, page);
+        } else if (spec.enum && !spec.enum.some((e) => e === item[f])) {
+          mark(loc.enum, f, page);
           let s = st.enum.get(f);
           if (!s) st.enum.set(f, (s = new Set()));
           s.add(typeof item[f] === "string" ? (item[f] as string) : pyRepr(item[f]));
         }
       }
-      for (const k of Object.keys(item)) if (!hasOwn(schema.fields, k)) st.extra.add(k);
+      for (const k of Object.keys(item)) {
+        if (!hasOwn(schema.fields, k)) {
+          st.extra.add(k);
+          loc.extra.add(page);
+        }
+      }
     }
   }
 }

@@ -17,6 +17,9 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ### Added
 
+- The paper's attributed digest, as an opt-in second format: `renderDigest(stats, { format: "attributed" })`, `digestFor(session, { format: "attributed" })` and `qfl check --attributed`. Each count problem is labelled YOUR SCRIPT (fetch the skipped or remaining pages) or TOOL (the responses themselves are inconsistent), and each anomaly names the pages it was seen on. When a TOOL line is present the digest says that running the same calls again will not change it, and `statePersists` lets the runtime say whether variables survive between scripts (SPEC §3.2, v0.2).
+- `spec/fixtures-attributed.json` with 13 golden cases, 10 of them checked against the paper's `guard_attr.py` by `spec/reference/compare_attributed.py`.
+
 - Failed calls (thrown, rejected, or MCP `isError`) are counted per page and reported in the digest. The `has_more` line is no longer shown when the script did request the next page and that call failed.
 - A digest rendered before calls settle reports how many were still running. `guard.settled()` waits for them.
 - `guard.fork()` creates an independent guard with the same schemas, for one guard per agent run.

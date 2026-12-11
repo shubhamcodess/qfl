@@ -38,6 +38,13 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 - Guard notes are fixed texts rendered verbatim (`guard note: an item was not a mapping`) instead of opaque hashes, since they never contain tool text.
 
+### Release
+
+- A release workflow publishes `@qfl/core` to npm with provenance when a `vX.Y.Z` tag is pushed, behind an `npm-publish` environment that the maintainer approves. See `docs/RELEASING.md`.
+- The npm package now includes the README, license and changelog, and its metadata links to the repository directory.
+- The README and getting-started guide say that `@qfl/core` is not on npm yet and how to build it from source meanwhile.
+- `engines.node` is now `>=20`, matching what CI tests.
+
 ### Documentation
 
 - Reframed the project documentation around runtime integrity signals for tool-calling agents.

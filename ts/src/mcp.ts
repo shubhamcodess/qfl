@@ -12,7 +12,7 @@
  * - Handlers without a schema are passed through unchanged, not removed.
  */
 import { DigestGuard, NOTES, type ResponseAdapter, type ToolFn } from "./guard.js";
-import { renderDigest } from "./render.js";
+import { renderDigest, type RenderOptions } from "./render.js";
 import type { SchemaDict } from "./schema.js";
 import type { ToolSchema } from "./schema.js";
 
@@ -62,7 +62,7 @@ export interface GuardedMcpTools {
   /** The guard holding one session's calls (created on first use). */
   guardFor(sessionKey?: string): DigestGuard;
   /** Wait for that session's pending calls, then render its digest. */
-  digestFor(sessionKey?: string): Promise<string>;
+  digestFor(sessionKey?: string, render?: RenderOptions): Promise<string>;
   /** Forget a session's observations, for example when the session closes. */
   endSession(sessionKey: string): void;
 }
@@ -116,10 +116,10 @@ export function guardMcpTools(
     handlers: out,
     guard,
     guardFor,
-    async digestFor(key?: string) {
+    async digestFor(key?: string, render?: RenderOptions) {
       const g = guardFor(key);
       await g.settled();
-      return renderDigest(g.stats);
+      return renderDigest(g.stats, render);
     },
     endSession(key: string) {
       sessions.delete(key);

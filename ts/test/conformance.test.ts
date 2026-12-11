@@ -1,6 +1,7 @@
 /**
  * Replays spec/fixtures.json through the TypeScript guard and requires every
- * digest to match byte for byte (SPEC.md §5). A call with `"error": true`
+ * digest to match byte for byte (SPEC.md §5), and the same for the attributed
+ * digest in spec/fixtures-attributed.json. A call with `"error": true`
  * replays as a handler that throws.
  */
 import { test } from "node:test";
@@ -8,15 +9,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { DigestGuard, renderDigest } from "../dist/index.js";
+import { DigestGuard, renderDigest, type RenderOptions } from "../dist/index.js";
 
 interface Call { tool: string; args: Record<string, unknown>; response?: unknown; error?: boolean }
-interface Fixture { name: string; schema: Record<string, never>; calls: Call[]; expected_digest: string }
+interface Fixture {
+  name: string;
+  schema: Record<string, never>;
+  calls: Call[];
+  expected_digest: string;
+  options?: RenderOptions;
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
-const fixtures: Fixture[] = JSON.parse(
-  readFileSync(resolve(here, "../../spec/fixtures.json"), "utf8"),
-);
+const load = (file: string): Fixture[] => JSON.parse(readFileSync(resolve(here, "../../spec", file), "utf8"));
+// fixtures.json: the v0.1 plain digest. fixtures-attributed.json: the v0.2 attributed digest.
+const fixtures: Fixture[] = [...load("fixtures.json"), ...load("fixtures-attributed.json")];
 
 for (const fx of fixtures) {
   test(`fixture: ${fx.name}`, () => {
@@ -42,6 +49,6 @@ for (const fx of fixtures) {
         /* recorded failures are part of the fixture */
       }
     }
-    assert.equal(renderDigest(guard.stats), fx.expected_digest);
+    assert.equal(renderDigest(guard.stats, fx.options), fx.expected_digest);
   });
 }

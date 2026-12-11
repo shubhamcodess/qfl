@@ -39,6 +39,14 @@ const result = guardedTools.list_projects({ organization: "acme", page: 1 });
 const digest = renderDigest(guard.stats);
 ```
 
+For a code-mode agent, prefer the attributed format, and tell the model whether its variables survive between scripts:
+
+```ts
+const digest = renderDigest(guard.stats, { format: "attributed", statePersists: false });
+```
+
+If a script times out, still render and return the digest for the calls it made: calls that had not finished are reported as such, and the model can see how far its script got.
+
 Keep the `guard` reachable until all calls for that execution are complete. A new guard instance is an equally valid alternative to `guard.reset()`.
 
 ## MCP servers

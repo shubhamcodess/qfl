@@ -12,6 +12,7 @@
  */
 import { matchesType, ToolSchema, type SchemaDict } from "./schema.js";
 import { pyRepr } from "./pythonStr.js";
+import { opaque } from "./opaque.js";
 
 export interface GroupStats {
   /** Responses that were inspected (successful calls that returned a mapping). */
@@ -88,18 +89,38 @@ function isThenable(v: unknown): v is PromiseLike<unknown> {
   );
 }
 
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+
+/** Identifier-like strings short enough that they cannot carry an instruction. */
+const SAFE_LABEL = /^[A-Za-z0-9_.-]{1,32}$/;
+
+/**
+ * Render one filter argument for the call label (SPEC.md §2.1). Script-chosen
+ * values often come from an earlier tool's output, so a string is shown verbatim
+ * only if the schema declares it in `filterValues`, or if it is a short
+ * identifier-like token. Anything else becomes an opaque token.
+ */
+export function labelValue(schema: ToolSchema, filter: string, v: unknown): string {
+  if (v === null || typeof v === "number" || typeof v === "boolean") return pyRepr(v);
+  const allowed = hasOwn(schema.filterValues, filter) ? schema.filterValues[filter] : undefined;
+  if (Array.isArray(allowed) && allowed.some((a) => a === v)) return pyRepr(v);
+  if (typeof v === "string" && SAFE_LABEL.test(v)) return pyRepr(v);
+  return opaque(v);
+}
+
 function asArgs(v: unknown): ToolArgs {
   return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as ToolArgs) : {};
 }
 
 export class DigestGuard {
+  /** Declared schemas, keyed by tool name. A prototype-free object. */
   readonly schemas: Record<string, ToolSchema>;
   readonly options: GuardOptions;
   stats: Stats = new Map();
   private inflight = new Set<Promise<void>>();
 
   constructor(schemas: Record<string, ToolSchema | SchemaDict>, options: GuardOptions = {}) {
-    this.schemas = {};
+    this.schemas = Object.create(null) as Record<string, ToolSchema>;
     for (const [name, s] of Object.entries(schemas)) {
       this.schemas[name] = s instanceof ToolSchema ? s : new ToolSchema(s);
     }
@@ -193,11 +214,15 @@ export class DigestGuard {
     }
   }
 
+  private schemaFor(name: string): ToolSchema {
+    return hasOwn(this.schemas, name) ? this.schemas[name] : new ToolSchema();
+  }
+
   private group(name: string, args: ToolArgs): GroupStats {
-    const schema = this.schemas[name] ?? new ToolSchema();
+    const schema = this.schemaFor(name);
     const label = schema.filters
-      .filter((f) => args[f] !== undefined)
-      .map((f) => `${f}=${pyRepr(args[f])}`)
+      .filter((f) => hasOwn(args, f) && args[f] !== undefined)
+      .map((f) => `${f}=${labelValue(schema, f, args[f])}`)
       .join(", ");
     return this.state(name, label);
   }
@@ -239,18 +264,18 @@ export class DigestGuard {
   }
 
   private observe(st: GroupStats, name: string, args: ToolArgs, res: unknown): void {
-    const schema = this.schemas[name] ?? new ToolSchema();
+    const schema = this.schemaFor(name);
     if (res === null || typeof res !== "object" || Array.isArray(res)) {
       st.notes.add(NOTES.notMapping);
       return;
     }
     const resp = res as Record<string, unknown>;
-    const rawItems = resp.items;
+    const rawItems = hasOwn(resp, "items") ? resp.items : undefined;
     const items: unknown[] = pythonTruthy(rawItems) ? (rawItems as unknown[]) : [];
     st.calls += 1;
     if (typeof resp.total_count === "number" && Number.isInteger(resp.total_count)) {
       st.total = resp.total_count;
-    } else if ("total_count" in resp) {
+    } else if (hasOwn(resp, "total_count")) {
       st.total = resp.total_count;
     }
     st.pages.set(args.page ?? 1, Boolean(resp.has_more));
@@ -263,11 +288,11 @@ export class DigestGuard {
         continue;
       }
       const item = it as Record<string, unknown>;
-      const rid = item[schema.id];
+      const rid = hasOwn(item, schema.id) ? item[schema.id] : undefined;
       if (st.ids.has(rid)) st.dups += 1;
       st.ids.add(rid);
       for (const [f, spec] of Object.entries(schema.fields)) {
-        if (!(f in item)) bump(st.missing, f);
+        if (!hasOwn(item, f)) bump(st.missing, f);
         else if (item[f] === null || item[f] === undefined) bump(st.nulls, f);
         else if (!matchesType(item[f], spec.type)) bump(st.badtype, f);
         else if (spec.enum && !spec.enum.some((e) => e === item[f])) {
@@ -276,7 +301,7 @@ export class DigestGuard {
           s.add(typeof item[f] === "string" ? (item[f] as string) : pyRepr(item[f]));
         }
       }
-      for (const k of Object.keys(item)) if (!(k in schema.fields)) st.extra.add(k);
+      for (const k of Object.keys(item)) if (!hasOwn(schema.fields, k)) st.extra.add(k);
     }
   }
 }

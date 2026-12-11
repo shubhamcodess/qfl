@@ -11,6 +11,11 @@ export interface SchemaDict {
   id?: string;
   fields?: Record<string, FieldSpec>;
   filters?: string[];
+  /**
+   * Values a filter may take that are safe to show verbatim in the call label,
+   * for example `{ status: ["paid", "unpaid"] }`. See SPEC.md §2.1.
+   */
+  filterValues?: Record<string, unknown[]>;
   envelope?: string[];
 }
 
@@ -20,12 +25,14 @@ export class ToolSchema {
   readonly id: string;
   readonly fields: Record<string, FieldSpec>;
   readonly filters: string[];
+  readonly filterValues: Record<string, unknown[]>;
   readonly envelope: string[];
 
   constructor(d: SchemaDict = {}) {
     this.id = d.id ?? "id";
     this.fields = { ...(d.fields ?? {}) };
     this.filters = d.filters ?? [];
+    this.filterValues = { ...(d.filterValues ?? {}) };
     this.envelope = d.envelope ?? DEFAULT_ENVELOPE;
   }
 }

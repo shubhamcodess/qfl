@@ -9,6 +9,11 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 - Promise-returning handlers are now observed when they settle. Previously an async tool was recorded as an empty response and the digest reported no anomalies, even for a truncated listing.
 - Wrapped handlers now receive every argument, not only the first. MCP handlers get their `extra` (session id, auth info, abort signal) again.
 - Guard notes are now reported for every group, not only for groups with no inspected response.
+- Field, filter and tool names such as `constructor`, `toString` or `__proto__` are checked as ordinary names. Previously a declared field with one of these names was never reported missing.
+- Filter values in the call label are no longer copied verbatim. A value copied from tool output could put that tool's text into the digest; it now shows as an opaque token unless it is a short identifier or declared in `filterValues`.
+- Rendering a digest never throws. BigInt values, circular objects, very deep nesting and objects whose getters throw used to crash the renderer and lose the whole digest.
+- `opaque()` now hashes and counts characters the way the Python reference does (code points, Python `str`), so both implementations give the same token for the same value.
+- Page numbers sent as numeric strings sort numerically, and a non-numeric page is shown as an opaque token.
 
 ### Added
 
@@ -16,6 +21,7 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 - A digest rendered before calls settle reports how many were still running. `guard.settled()` waits for them.
 - `guard.fork()` creates an independent guard with the same schemas, for one guard per agent run.
 - `guardMcpTools` inspects MCP `structuredContent` (or a single JSON text block), counts `isError` results as failures, keeps one guard per MCP session (`digestFor`, `guardFor`, `endSession`), and passes undeclared tools through instead of removing them.
+- `filterValues` on a tool schema lists filter values that are safe to show verbatim in the call label, and `labelValue()` exposes the rule.
 - Recorded calls for `qfl check` and the golden fixtures may be `{tool, args, error: true}`.
 
 ### Changed

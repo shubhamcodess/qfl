@@ -1,6 +1,6 @@
 # Library guide
 
-This guide covers everything `qfl` exports: how to declare schemas, observe calls, render a digest, plug QFL into a code-mode runtime or an MCP server, and run it from the command line. For a five-minute start, read [Getting started](GETTING_STARTED.md) first. For the exact text of every digest line, the source of truth is [SPEC.md](../SPEC.md).
+This guide covers everything `@shubhamcodess/qfl` exports: how to declare schemas, observe calls, render a digest, plug QFL into a code-mode runtime or an MCP server, and run it from the command line. For a five-minute start, read [Getting started](GETTING_STARTED.md) first. For the exact text of every digest line, the source of truth is [SPEC.md](../SPEC.md).
 
 **Contents**
 
@@ -31,14 +31,14 @@ QFL never changes a response, never retries, and never throws into your tool pat
 ## 2. Install
 
 ```bash
-npm install qfl
+npm install @shubhamcodess/qfl
 ```
 
 The same package is attached as a tarball to each [GitHub release](https://github.com/shubhamcodess/qfl/releases/latest). It needs Node.js 20 or newer and is ESM only.
 
 ```ts
-import { DigestGuard, renderDigest } from "qfl";
-import { guardMcpTools } from "qfl/mcp"; // also exported from "qfl"
+import { DigestGuard, renderDigest } from "@shubhamcodess/qfl";
+import { guardMcpTools } from "@shubhamcodess/qfl/mcp"; // also exported from "@shubhamcodess/qfl"
 ```
 
 ## 3. Declare tool schemas
@@ -164,7 +164,7 @@ const digest = renderDigest(guard.stats, { format: "attributed", statePersists: 
 In code mode, the model writes a script, your runtime runs it in a sandbox with tool functions available, and the model reads what the script printed. QFL wraps those tool functions on the host side and appends the digest to the output.
 
 ```ts
-import { DigestGuard, renderDigest } from "qfl";
+import { DigestGuard, renderDigest } from "@shubhamcodess/qfl";
 
 // Built once, at startup.
 const base = new DigestGuard(schemas);
@@ -204,7 +204,7 @@ Notes for runtime authors:
 `guardMcpTools` wraps an MCP handler map and keeps one guard per MCP session.
 
 ```ts
-import { guardMcpTools } from "qfl/mcp";
+import { guardMcpTools } from "@shubhamcodess/qfl/mcp";
 
 const { handlers, digestFor, endSession, guardFor, guard } = guardMcpTools(
   {
@@ -251,7 +251,7 @@ Code-mode MCP clients that run scripts against many servers can also wrap on the
 If your tools already declare an output schema, let QFL derive its schemas from it.
 
 ```ts
-import { fromJsonSchema, schemasFromMcpTools } from "qfl";
+import { fromJsonSchema, schemasFromMcpTools } from "@shubhamcodess/qfl";
 
 // One schema:
 const schema = fromJsonSchema(outputSchema, { id: "invoice_id", filters: ["status"] });
@@ -303,7 +303,7 @@ An adapter tells the guard what to inspect in a handler's result. It returns one
 - `{ note }`: record one of the fixed `NOTES`.
 
 ```ts
-import { DigestGuard, NOTES } from "qfl";
+import { DigestGuard, NOTES } from "@shubhamcodess/qfl";
 
 // A client that wraps every result as { ok, body }.
 const guard = new DigestGuard(schemas, {
@@ -360,7 +360,7 @@ See [SECURITY.md](../SECURITY.md) to report a vulnerability, and the [architectu
 
 ## 13. API reference
 
-All exports come from `qfl`. The MCP helpers are also available from `qfl/mcp`.
+All exports come from `@shubhamcodess/qfl`. The MCP helpers are also available from `@shubhamcodess/qfl/mcp`.
 
 | Export | Kind | Summary |
 |---|---|---|

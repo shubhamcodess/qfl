@@ -21,10 +21,12 @@ GitHub Actions runs the suite on Node.js 20, 22, and 24 and uploads those files 
 
 ## 1. Format conformance
 
-**Source:** `ts/test/conformance.test.ts` (runtime behaviour: `ts/test/runtime.test.ts`)
+**Source:** `ts/test/conformance.test.ts` (runtime behaviour: `ts/test/runtime.test.ts`; injection safety: `ts/test/security.test.ts`)
 **Data:** `spec/fixtures.json`
 
-Thirteen golden cases pin the execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, filter labels, a failed call, and a guard note.
+Seventeen golden cases pin the execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, filter labels, a failed call, a guard note, field names that collide with `Object.prototype`, an opaque filter label, declared `filterValues`, and opaque character counts for non-ASCII text.
+
+The security suite ports the paper's poisoned-tool check, runs 200 rounds of random tool strings (quotes, braces, newlines, emoji) and requires that none appears in the digest, and feeds BigInt, circular, 5,000-level-deep and throwing values to make sure the guard and renderer never raise.
 
 This suite protects output compatibility. A behavior or wording change is not complete until its expected fixture and [SPEC.md](../SPEC.md) change together.
 

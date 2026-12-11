@@ -86,6 +86,16 @@ const guard = new DigestGuard({
 });
 ```
 
+Filter values appear in the digest's call label only when they are short identifiers (`acct_42`, `2026-12`), numbers or booleans. Free text such as a search query shows as an opaque token, because the script may have copied it from a tool. To show a fixed set of values verbatim, list them:
+
+```ts
+search_orders: {
+  filters: ["status"],
+  filterValues: { status: ["open", "past due"] },
+  fields: { id: { type: "str" } },
+}
+```
+
 Use a fresh guard for each agent run, and never share one between users:
 
 ```ts

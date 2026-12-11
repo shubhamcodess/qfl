@@ -12,20 +12,36 @@ export function pyRepr(v: unknown): string {
   return render(v, true);
 }
 
-function render(v: unknown, repr: boolean): string {
+/** Containers nested deeper than this render as `[...]` / `{...}`. */
+const MAX_DEPTH = 64;
+
+function render(v: unknown, repr: boolean, seen: Set<object> = new Set(), depth = 0): string {
   if (v === null || v === undefined) return "None";
   if (typeof v === "boolean") return v ? "True" : "False";
   if (typeof v === "number") return formatNumber(v);
+  if (typeof v === "bigint") return v.toString();
   if (typeof v === "string") return repr ? pyReprString(v) : v;
   if (Array.isArray(v)) {
-    const inner = v.map((x) => render(x, true)).join(", ");
-    return `[${inner}]`;
+    // Python prints a self-containing list as [...]
+    if (seen.has(v) || depth >= MAX_DEPTH) return "[...]";
+    seen.add(v);
+    try {
+      return `[${v.map((x) => render(x, true, seen, depth + 1)).join(", ")}]`;
+    } finally {
+      seen.delete(v);
+    }
   }
   if (typeof v === "object") {
-    const entries = Object.entries(v as Record<string, unknown>).map(
-      ([k, x]) => `${pyReprString(k)}: ${render(x, true)}`,
-    );
-    return `{${entries.join(", ")}}`;
+    if (seen.has(v as object) || depth >= MAX_DEPTH) return "{...}";
+    seen.add(v as object);
+    try {
+      const entries = Object.entries(v as Record<string, unknown>).map(
+        ([k, x]) => `${pyReprString(k)}: ${render(x, true, seen, depth + 1)}`,
+      );
+      return `{${entries.join(", ")}}`;
+    } finally {
+      seen.delete(v as object);
+    }
   }
   return String(v);
 }

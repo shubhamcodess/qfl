@@ -14,6 +14,17 @@ Install the package:
 npm install @qfl/core
 ```
 
+> **Not on npm yet.** `@qfl/core` has not been published, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than a release of this repository. Until the first release, build it from source:
+>
+> ```bash
+> git clone https://github.com/shubhamcodess/qfl && cd qfl/ts
+> npm install && npm run build && npm pack
+> # then, in your project:
+> npm install /path/to/qfl/ts/qfl-core-0.1.0.tgz
+> ```
+>
+> Releases will be published from [.github/workflows/release.yml](../.github/workflows/release.yml) with npm provenance. See [docs/RELEASING.md](RELEASING.md).
+
 ## The minimum response contract
 
 qfl observes tool **responses**. For a list-style endpoint, declare:

@@ -29,10 +29,19 @@ export const LINKS = {
   paperRepo: "https://github.com/shubhamcodess/codemode-quiet-faults",
 };
 
+/**
+ * The npm package. Its name lives only here: the install commands, the code
+ * sample, the npm link and the registry check all read it, so a rename is a
+ * one-line change.
+ */
+const PACKAGE_NAME = "@shubhamcodess/qfl";
+
 /** The package. The site installs it from npm by default, and offers the latest GitHub release. */
 export const PACKAGE = {
-  name: "qfl",
-  npm: "https://www.npmjs.com/package/qfl",
+  name: PACKAGE_NAME,
+  npm: `https://www.npmjs.com/package/${PACKAGE_NAME}`,
+  /** The registry path, with a scope's slash encoded. */
+  registry: `https://registry.npmjs.org/${PACKAGE_NAME.replace("/", "%2F")}/latest`,
   /** Always the newest release, so nothing here needs editing per version. */
   latest: "https://github.com/shubhamcodess/qfl/releases/latest",
 };

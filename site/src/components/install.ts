@@ -1,7 +1,7 @@
 /**
  * The install command, in the hero and in the install section.
  *
- * npm is the default everywhere: `npm install qfl`. The install section also
+ * npm is the default everywhere (`npm install <PACKAGE.name>`). The install section also
  * offers the GitHub release. That option links only to releases/latest and
  * never names a tag or version, so a new release needs no change here. On load
  * the page asks the npm registry for the current version, only to show it.
@@ -9,7 +9,7 @@
 import { PACKAGE } from "../config";
 import { $$, codeHtml, copyText, h } from "./util";
 
-const SNIPPET = `import { DigestGuard, renderDigest } from "qfl";
+const SNIPPET = `import { DigestGuard, renderDigest } from "${PACKAGE.name}";
 
 // 1. Declare what a response should look like.
 const guard = new DigestGuard({
@@ -44,7 +44,8 @@ const state = {
   picked: "npm" as Source,
 };
 
-const GH_CMD = "npm install ./qfl-*.tgz";
+/** Matches the release asset whether npm pack names it qfl-x.y.z.tgz or scope-qfl-x.y.z.tgz. */
+const GH_CMD = "npm install ./*qfl-*.tgz";
 
 function command(src: Source): string {
   return src === "npm" ? `npm install ${PACKAGE.name}` : GH_CMD;
@@ -99,7 +100,7 @@ function render(): void {
 /** Ask the public npm registry for the latest published version, if any. */
 async function npmVersion(): Promise<string | null> {
   try {
-    const res = await fetch(`https://registry.npmjs.org/${PACKAGE.name}/latest`, { headers: { Accept: "application/json" } });
+    const res = await fetch(PACKAGE.registry, { headers: { Accept: "application/json" } });
     if (!res.ok) return null;
     const { version } = (await res.json()) as { version?: string };
     return typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version) ? version : null;

@@ -7,7 +7,7 @@ export function initTheme(): void {
   const sync = () => {
     const dark = root.dataset.theme === "dark";
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-    $("meta[name=theme-color]").setAttribute("content", dark ? "#15172a" : "#e9ebf4");
+    $("meta[name=theme-color]").setAttribute("content", dark ? "#0d1117" : "#e9ebf4");
   };
   btn.addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";

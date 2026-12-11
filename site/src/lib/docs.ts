@@ -121,7 +121,18 @@ export function renderDoc(def: DocDef, md: string): RenderedDoc {
       // The README opens with GitHub-only decoration (header art, badges, buttons).
       // Raw HTML is dropped as a block and shown as text inline, never run.
       html(t: Tokens.HTML | Tokens.Tag) {
-        return t.block ? "" : esc(t.text);
+        if (t.block) return "";
+        return /^<br\s*\/?>$/i.test(t.text.trim()) ? "<br>" : esc(t.text);
+      },
+      // GitHub alerts: a quote that opens with [!NOTE], [!TIP], [!IMPORTANT],
+      // [!WARNING] or [!CAUTION] becomes a labelled callout.
+      blockquote(this: { parser: { parse(t: Tokens.Generic[]): string } }, t: Tokens.Blockquote) {
+        const body = this.parser.parse(t.tokens);
+        const m = /^<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(body);
+        if (!m) return `<blockquote>\n${body}</blockquote>\n`;
+        const kind = m[1].toLowerCase();
+        const label = kind[0].toUpperCase() + kind.slice(1);
+        return `<div class="callout callout-${kind}"><p class="callout-title">${label}</p>\n<p>${body.slice(m[0].length)}</div>\n`;
       },
       code(t: Tokens.Code) {
         const lang = (t.lang ?? "").split(/\s/)[0];
@@ -131,7 +142,10 @@ export function renderDoc(def: DocDef, md: string): RenderedDoc {
       },
     },
   });
-  const html = (marked.parse(md, { async: false }) as string)
+  const parsed = marked.parse(md, { async: false }) as string;
+  // A page whose own title was GitHub-only HTML (the README) still gets a title.
+  const titled = headings.some((h) => h.depth === 1) ? parsed : `<h1 class="doc-title">${esc(def.title)}</h1>\n${parsed}`;
+  const html = titled
     .replace(/<table>/g, `<div class="doc-table"><table>`)
     .replace(/<\/table>/g, "</table></div>");
   return { html, headings };

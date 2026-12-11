@@ -7,7 +7,7 @@ export const LAB = {
   /** Shown before "/ QFL" in the header and in the footer. */
   name: "Shubham Prakash",
   /** Where the lab name links. Swap for the lab site's address. */
-  href: "https://github.com/shubhamcodess",
+  href: "https://shubhamcodess.github.io",
   /**
    * The lab card in the footer. Leave null to show the default card (the lab's
    * name and its projects). When the lab site exists, set a title, a line and
@@ -40,12 +40,12 @@ export const PACKAGE = {
   version: "1.0.0",
   published: false,
   npm: "https://www.npmjs.com/package/@qfl/core",
+  /** Shown only until the page has asked GitHub for the latest release. */
   tarball: "https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz",
-  release: "https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0",
+  /** Always the newest release, so nothing here needs editing per version. */
+  latest: "https://github.com/shubhamcodess/qfl/releases/latest",
+  latestApi: "https://api.github.com/repos/shubhamcodess/qfl/releases/latest",
 };
-
-export const installCommand = () =>
-  PACKAGE.published ? `npm install ${PACKAGE.name}` : `npm install ${PACKAGE.tarball}`;
 
 const GH = "https://github.com/shubhamcodess/qfl";
 /** Pages of the docs site at docs/, which renders the repository's own Markdown. */

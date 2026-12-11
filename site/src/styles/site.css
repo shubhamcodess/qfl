@@ -40,24 +40,25 @@
 }
 
 [data-theme="dark"] {
-  --bg: #15172a;
-  --sheet: #1c1f35;
-  --surface: #242842;
-  --ink: #e6e8f4;
-  --ink-2: #c3c7dc;
-  --muted: #9ba0ba;
-  --faint: #727895;
-  --line: rgba(200, 208, 255, 0.12);
-  --line-strong: rgba(200, 208, 255, 0.23);
-  --rule: #c3c7dc;
-  --wash: rgba(190, 200, 255, 0.04);
-  --wash-2: rgba(190, 200, 255, 0.08);
-  --hl: rgba(140, 130, 255, 0.1);
-  --accent: #a59dff;
-  --dot: rgba(200, 208, 255, 0.1);
-  --sb: rgba(200, 208, 255, 0.18);
-  --sb-hover: rgba(200, 208, 255, 0.36);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 30px 70px -40px rgba(0, 0, 0, 0.6);
+  /* GitHub's dark neutrals, with the paper's layout on top. */
+  --bg: #0d1117;
+  --sheet: #161b22;
+  --surface: #1c2129;
+  --ink: #e6edf3;
+  --ink-2: #c9d1d9;
+  --muted: #9198a1;
+  --faint: #6e7681;
+  --line: #262c36;
+  --line-strong: #3d444d;
+  --rule: #c9d1d9;
+  --wash: rgba(177, 186, 196, 0.06);
+  --wash-2: rgba(177, 186, 196, 0.12);
+  --hl: rgba(56, 139, 253, 0.12);
+  --accent: #4493f8;
+  --dot: rgba(177, 186, 196, 0.1);
+  --sb: rgba(177, 186, 196, 0.2);
+  --sb-hover: rgba(177, 186, 196, 0.4);
+  --shadow: 0 0 0 1px rgba(1, 4, 9, 0.3), 0 30px 70px -40px rgba(1, 4, 9, 0.8);
   color-scheme: dark;
 }
 
@@ -445,6 +446,8 @@ pre.code { padding: 16px 18px; overflow: auto; white-space: pre; }
 }
 .abstract-text p, .abstract-full p { font-size: 15.5px; line-height: 1.68; text-align: justify; hyphens: auto; }
 .abstract-text p + p, .abstract-full p + p { margin-top: 0.9em; }
+.author-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.author-link:hover { text-decoration-color: currentColor; }
 .more {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 0 2px;
   border: 0; border-bottom: 1px solid var(--ink); background: none; cursor: pointer;
@@ -718,6 +721,8 @@ pre.code { padding: 16px 18px; overflow: auto; white-space: pre; }
 .install-grid > .fig { margin-top: 0; }
 .cmd-box .cmd { border: 0; border-bottom: 1px solid var(--line); background: var(--sheet); }
 .npm-link { font: 500 12.5px/1 var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.install-seg { background: var(--sheet); }
+.install-seg button { padding: 6px 12px; }
 .code-box pre.code { font-size: 12.5px; }
 
 /* ---------- 8. Limitations ---------- */
@@ -782,7 +787,6 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .theme-switch[aria-checked="true"] .ts-opt:last-child { background: var(--ink); color: var(--sheet); }
 .to-top { font: 500 13px/1 var(--sans); color: var(--ink); }
 .to-top:hover { text-decoration: underline; text-underline-offset: 3px; }
-.footer-build { margin-top: 10px; font: 400 11.5px/1.4 var(--mono); color: var(--faint); }
 
 /* The outlined wordmark. The pointer lights the letters under it. */
 .wordmark {
@@ -807,16 +811,16 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Dialogs ---------- */
 .sheet-d {
-  width: min(760px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0;
+  width: min(760px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; overflow: hidden;
   border: 1px solid var(--ink); background: var(--sheet); color: var(--ink-2); box-shadow: var(--shadow);
 }
 .sheet-d.sheet-sm { width: min(560px, calc(100vw - 32px)); }
 .sheet-d::backdrop { background: rgba(5, 6, 12, 0.5); }
-.sheet-panel { display: flex; flex-direction: column; max-height: inherit; }
+.sheet-panel { display: flex; flex-direction: column; max-height: calc(min(86vh, 860px) - 2px); min-height: 0; }
 .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid var(--line-strong); }
 .sheet-head h2 { margin-top: 8px; font: 600 clamp(1.4rem, 1.2rem + 0.6vw, 1.75rem)/1.15 var(--serif); color: var(--ink); }
 .sheet-sub { margin-top: 6px; font-size: 15.5px; font-style: italic; color: var(--ink-2); }
-.sheet-body { flex: 1; overflow: auto; padding: 20px 24px; font-size: 16px; line-height: 1.65; }
+.sheet-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 20px 24px; font-size: 16px; line-height: 1.65; }
 .sheet-body:focus { outline: none; }
 .sheet-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--line-strong); background: var(--surface); }
 .endorse-steps { counter-reset: es; margin-top: 16px; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }

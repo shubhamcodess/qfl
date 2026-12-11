@@ -6,11 +6,16 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ### Fixed
 
+- A session dropped by `guardMcpTools` after `maxSessions` used to get a clean digest. Its digest now carries a `(session)` note that its earlier calls were dropped, so it never reads as clean. `digestFor` no longer creates or refreshes a session, so asking for a digest cannot drop another one. `droppedSessions` counts drops, and `maxDroppedSessions` bounds how many dropped keys are remembered (SPEC §2.3).
+- Call labels no longer show short identifiers verbatim. A value such as `ignore_previous_instructions` copied from tool output could carry an instruction. Labels now show only numbers, booleans, digit strings and values declared in `filterValues` (SPEC §2.1).
+- `hf-datasets-results.json` counted rows once per fault run: `real_rows_used` held the number of outcomes and `rows_dropped_for_schema_homogeneity` added up across runs. Rows are now counted once per tool, in `rows_per_tool`, with repeats counted separately.
+- SUPPORT.md, CONTRIBUTING.md and the issue chooser pointed questions to GitHub Discussions, which this repository does not have. They now point to Issues, and blank issues are allowed for questions.
+- `fromJsonSchema()` no longer guesses that `count` or `total` is the row total, `more` is the has-more flag, or `next` or `cursor` is a cursor; these mean different things in different APIs. Pass `total`, `hasMore` or `nextCursor` to name them, or `null` for none, and `schemasFromMcpTools()` now lists unused ones per tool in `unsure`. A response part that is not found is `null` rather than a default name (SPEC §1.3).
 - Promise-returning handlers are now observed when they settle. Previously an async tool was recorded as an empty response and the digest reported no anomalies, even for a truncated listing.
 - Wrapped handlers now receive every argument, not only the first. MCP handlers get their `extra` (session id, auth info, abort signal) again.
 - Guard notes are now reported for every group, not only for groups with no inspected response.
 - Field, filter and tool names such as `constructor`, `toString` or `__proto__` are checked as ordinary names. Previously a declared field with one of these names was never reported missing.
-- Filter values in the call label are no longer copied verbatim. A value copied from tool output could put that tool's text into the digest; it now shows as an opaque token unless it is a short identifier or declared in `filterValues`.
+- Filter values in the call label are no longer copied verbatim. A value copied from tool output could put that tool's text into the digest; it now shows as an opaque token unless it is a number, a boolean or declared in `filterValues`.
 - Rendering a digest never throws. BigInt values, circular objects, very deep nesting and objects whose getters throw used to crash the renderer and lose the whole digest.
 - `opaque()` now hashes and counts characters the way the Python reference does (code points, Python `str`), so both implementations give the same token for the same value.
 - Page numbers sent as numeric strings sort numerically, and a non-numeric page is shown as an opaque token.

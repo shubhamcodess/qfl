@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DigestGuard, renderDigest, fromJsonSchema, schemasFromMcpTools, NOTES, MAX_FIELDS } from "../dist/index.js";
+import { DigestGuard, renderDigest, fromJsonSchema, schemasFromMcpTools, NOTES, MAX_FIELDS, AMBIGUOUS_PAGINATION_NAMES } from "../dist/index.js";
 
 const clean = (d: string) => d.endsWith("No anomalies detected.");
 const rows = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => ({ id: `r${a + i}`, n: 1 }));
@@ -127,7 +127,7 @@ const outputSchema = {
 test("fromJsonSchema reads rows, required, nullable, enum and pagination fields", () => {
   const s = fromJsonSchema(outputSchema, { filters: ["project"] });
   assert.equal(s.id, "key");
-  assert.deepEqual(s.response, { items: "issues", total: "totalCount", hasMore: "has_more", nextCursor: "nextCursor" });
+  assert.deepEqual(s.response, { items: "issues", total: "totalCount", hasMore: null, nextCursor: "nextCursor" });
   assert.deepEqual(s.request, { cursor: "cursor" });
   assert.deepEqual({ ...s.fields }, {
     key: { type: "str" },
@@ -243,4 +243,56 @@ test("fromJsonSchema reads at most MAX_FIELDS fields and survives cyclic allOf",
 
   const cyclic = { type: "array", items: { $ref: "#/$defs/A" }, $defs: { A: { type: "object", properties: { id: { type: "string" } }, allOf: [{ $ref: "#/$defs/A" }] } } };
   assert.deepEqual(Object.keys(fromJsonSchema(cyclic).fields!), ["id"]);
+});
+
+// A Django REST Framework style list: `count` is the total, `next` is a URL.
+const drfSchema = {
+  type: "object",
+  properties: {
+    count: { type: "integer" },
+    next: { type: ["string", "null"] },
+    previous: { type: ["string", "null"] },
+    results: { type: "array", items: { type: "object", properties: { id: { type: "integer" } }, required: ["id"] } },
+  },
+};
+
+test("names like count and next are not guessed, and are reported as unsure", () => {
+  assert.ok(AMBIGUOUS_PAGINATION_NAMES.includes("count") && AMBIGUOUS_PAGINATION_NAMES.includes("next"));
+  const s = fromJsonSchema(drfSchema);
+  assert.deepEqual(s.response, { items: "results", total: null, hasMore: null });
+  assert.equal(s.request, undefined, "not treated as cursor-paged");
+  const { schemas, unsure } = schemasFromMcpTools([
+    { name: "drf", outputSchema: drfSchema },
+    { name: "issues", outputSchema: outputSchema },
+  ]);
+  assert.deepEqual(unsure.drf, ["count", "next"]);
+  assert.equal(unsure.issues, undefined);
+
+  // A page-size `count` must not raise a false row-count alarm.
+  const g = new DigestGuard(schemas);
+  g.wrap({ drf: () => ({ count: 2, next: "https://api.example/x?page=2", previous: null, results: [{ id: 1 }] }) }).drf({});
+  assert.doesNotMatch(renderDigest(g.stats), /declared 2/);
+});
+
+test("the caller can name the pagination fields, or say there are none", () => {
+  const s = fromJsonSchema(drfSchema, { total: "count", hasMore: null, nextCursor: null });
+  assert.deepEqual(s.response, { items: "results", total: "count", hasMore: null });
+  const { unsure } = schemasFromMcpTools([{ name: "drf", outputSchema: drfSchema }], { drf: { total: "count" } });
+  assert.deepEqual(unsure.drf, ["next"]);
+
+  const g = new DigestGuard({ drf: s });
+  g.wrap({ drf: () => ({ count: 2, next: null, previous: null, results: [{ id: 1 }] }) }).drf({});
+  assert.match(renderDigest(g.stats), /received 1 distinct rows but the tool declared 2/);
+
+  const c = fromJsonSchema(drfSchema, { nextCursor: "next" });
+  assert.equal(c.response!.nextCursor, "next");
+  assert.deepEqual(c.request, { cursor: "cursor" });
+});
+
+test("a number-typed total_count is still used, an integer one preferred", () => {
+  const s = fromJsonSchema({
+    type: "object",
+    properties: { rows: drfSchema.properties.results, total_count: { type: "number" }, has_next_page: { type: "boolean" }, endCursor: { type: "string" } },
+  });
+  assert.deepEqual(s.response, { items: "rows", total: "total_count", hasMore: "has_next_page", nextCursor: "endCursor" });
 });

@@ -21,20 +21,40 @@ export interface FromJsonSchemaOptions {
   pageArg?: string;
   /**
    * Field names in an output schema are written by the tool server, so by
-   * default the digest shows them as opaque tokens (SPEC.md §2.1). Pass `true`
+   * default the digest shows them as opaque tokens (SPEC.md §2.2). Pass `true`
    * if you wrote the schema yourself, or a list of names to show verbatim.
    * A name passed as `id` is always shown.
    */
   trustNames?: boolean | string[];
+  /**
+   * Pagination fields of the response: a key or dotted path, or `null` when the
+   * response has none. Without these, only unambiguous names are recognised
+   * (SPEC.md §1.3); names such as `count` or `next` mean different things in
+   * different APIs, so they are never guessed.
+   */
+  total?: string | null;
+  hasMore?: string | null;
+  nextCursor?: string | null;
 }
 
 /** At most this many row fields are read; the rest count as undeclared. */
 export const MAX_FIELDS = 200;
 
 const ITEMS_NAMES = ["items", "results", "data", "records", "rows", "entries", "list"];
-const TOTAL_NAMES = ["total_count", "totalCount", "total", "count", "total_results", "totalResults"];
-const HAS_MORE_NAMES = ["has_more", "hasMore", "more", "has_next", "hasNext"];
-const CURSOR_NAMES = ["next_cursor", "nextCursor", "next_page_token", "nextPageToken", "cursor", "next"];
+// Names recognised without being told. Each means the same thing in every API we know of.
+const TOTAL_NAMES = ["total_count", "totalCount", "total_results", "totalResults"];
+const HAS_MORE_NAMES = ["has_more", "hasMore", "has_next", "hasNext", "has_next_page", "hasNextPage"];
+const CURSOR_NAMES = ["next_cursor", "nextCursor", "next_page_token", "nextPageToken", "end_cursor", "endCursor"];
+
+/**
+ * Top-level names that look like pagination but mean different things in
+ * different APIs (`count` is the page size in some and the total in others;
+ * `next` is often a URL). They are never used unless the caller names them,
+ * and `schemasFromMcpTools` lists them in `unsure`.
+ */
+export const AMBIGUOUS_PAGINATION_NAMES: readonly string[] = [
+  "total", "count", "size", "more", "cursor", "next", "next_page", "nextPage", "next_url", "nextUrl", "page_token", "pageToken",
+];
 
 const isObj = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
 const own = (o: Json, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -152,6 +172,15 @@ function pick(props: Record<string, Json>, names: string[], ok: (n: Json) => boo
  * a bare array of row objects.
  */
 export function fromJsonSchema(schema: unknown, opts: FromJsonSchemaOptions = {}): SchemaDict {
+  return convert(schema, opts).schema;
+}
+
+function chosen(opts: FromJsonSchemaOptions, k: "total" | "hasMore" | "nextCursor"): boolean {
+  return own(opts as Json, k) && (opts[k] === null || typeof opts[k] === "string");
+}
+
+function convert(schema: unknown, opts: FromJsonSchemaOptions): { schema: SchemaDict; unsure: string[] } {
+  const unsure: string[] = [];
   const root = deref(schema, isObj(schema) ? schema : {});
   if (!root) throw new TypeError("fromJsonSchema: expected a JSON Schema object");
 
@@ -172,11 +201,14 @@ export function fromJsonSchema(schema: unknown, opts: FromJsonSchemaOptions = {}
     const numeric = (n: Json) => ["integer", "number"].some((t) => typesOf(n, root).types.has(t));
     const boolean = (n: Json) => typesOf(n, root).types.has("boolean");
     const stringy = (n: Json) => typesOf(n, root).types.has("string") || typesOf(n, root).types.size === 0;
-    response.total = pick(props, TOTAL_NAMES, numeric) ?? "total_count";
-    response.hasMore = pick(props, HAS_MORE_NAMES, boolean) ?? "has_more";
-    const cursor = pick(props, CURSOR_NAMES, stringy);
-    if (cursor) response.nextCursor = cursor;
+    const integer = (n: Json) => typesOf(n, root).types.has("integer");
+    response.total = chosen(opts, "total") ? opts.total! : pick(props, TOTAL_NAMES, integer) ?? pick(props, TOTAL_NAMES, numeric) ?? null;
+    response.hasMore = chosen(opts, "hasMore") ? opts.hasMore! : pick(props, HAS_MORE_NAMES, boolean) ?? null;
+    const cursor = chosen(opts, "nextCursor") ? opts.nextCursor : pick(props, CURSOR_NAMES, stringy);
+    if (typeof cursor === "string") response.nextCursor = cursor;
     envelope = Object.keys(props);
+    const used = new Set([response.total, response.hasMore, response.nextCursor].map((p) => (typeof p === "string" ? p.split(".")[0] : p)));
+    for (const n of AMBIGUOUS_PAGINATION_NAMES) if (props[n] !== undefined && !used.has(n)) unsure.push(n);
   }
 
   const rowProps = properties(rows, root);
@@ -214,7 +246,7 @@ export function fromJsonSchema(schema: unknown, opts: FromJsonSchemaOptions = {}
   if (opts.cursorArg) request.cursor = opts.cursorArg;
   else if (response.nextCursor) request.cursor = "cursor";
   if (Object.keys(request).length) out.request = request;
-  return out;
+  return { schema: out, unsure };
 }
 
 /** An MCP tool definition as returned by `tools/list`. */
@@ -226,22 +258,29 @@ export interface McpToolDefinition {
 /**
  * Build schemas for every MCP tool that declares an `outputSchema` with a list
  * of rows. Tools without one, or whose output is not a list, are skipped and
- * named in `skipped`, so the caller can declare them by hand.
+ * named in `skipped`, so the caller can declare them by hand. `unsure` lists,
+ * per tool, response fields that look like pagination but were not used because
+ * their meaning differs between APIs; name them in that tool's options
+ * (`total`, `hasMore`, `nextCursor`) to use them, or `null` to confirm there is
+ * none. These names come from the server: log them, never put them in a prompt.
  */
 export function schemasFromMcpTools(
   tools: McpToolDefinition[],
   opts: Record<string, FromJsonSchemaOptions> = {},
-): { schemas: Record<string, SchemaDict>; skipped: string[] } {
+): { schemas: Record<string, SchemaDict>; skipped: string[]; unsure: Record<string, string[]> } {
   const schemas: Record<string, SchemaDict> = Object.create(null);
   const skipped: string[] = [];
+  const unsure: Record<string, string[]> = Object.create(null);
   for (const t of tools) {
     if (!t || typeof t.name !== "string") continue;
     try {
       if (t.outputSchema === undefined) throw new TypeError("no outputSchema");
-      schemas[t.name] = fromJsonSchema(t.outputSchema, own(opts, t.name) ? opts[t.name] : {});
+      const r = convert(t.outputSchema, own(opts, t.name) ? opts[t.name] : {});
+      schemas[t.name] = r.schema;
+      if (r.unsure.length) unsure[t.name] = r.unsure;
     } catch {
       skipped.push(t.name);
     }
   }
-  return { schemas, skipped };
+  return { schemas, skipped, unsure };
 }

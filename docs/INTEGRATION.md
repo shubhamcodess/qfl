@@ -92,7 +92,7 @@ What the adapter does:
 
 - **Async and arguments.** Handlers may be async. Every argument is forwarded, so `extra` (session id, auth info, abort signal) still reaches your handler.
 - **MCP results.** It inspects `structuredContent`; if there is none, it parses a single JSON text block. A result with `isError: true` is counted as a failed call. A result with neither is recorded as a fixed note. A handler that returns the envelope object directly is inspected as is.
-- **Sessions.** It keeps one guard per session, keyed by `extra.sessionId` (override with `sessionKey`). The least recently used session is dropped after `maxSessions` (default 1000). Calls without a session id go to `guard`.
+- **Sessions.** It keeps one guard per session, keyed by `extra.sessionId` (override with `sessionKey`). The least recently used session is dropped after `maxSessions` (default 1000), and `droppedSessions` counts how many were. A dropped session that calls again or asks for its digest gets a digest that says its earlier calls were dropped, so it never reads as clean. Call `endSession` when a session closes, so its key is forgotten. Calls without a session id go to `guard`.
 - **Undeclared tools** are passed through unchanged.
 
 If your tools already declare an `outputSchema`, build the qfl schemas from it instead of writing them by hand:
@@ -100,15 +100,24 @@ If your tools already declare an `outputSchema`, build the qfl schemas from it i
 ```ts
 import { schemasFromMcpTools } from "@qfl/core";
 
-const { schemas, skipped } = schemasFromMcpTools(toolDefinitions, {
+const { schemas, skipped, unsure } = schemasFromMcpTools(toolDefinitions, {
   list_issues: { filters: ["project", "state"] },
 });
 // `skipped` names tools with no outputSchema, or whose output is not a list of rows.
+// `unsure` names response fields such as `count` or `next` that were not used (see below).
 ```
 
 Required properties become required fields, properties that allow `null` become `nullable`, and a `nextCursor`-style property makes the tool cursor-paged. See [SPEC §1.3](../SPEC.md) for the exact mapping.
 
 The field names in an `outputSchema` are written by the tool server, so the digest shows them as opaque tokens by default. Otherwise a server could declare a required field named with an instruction, leave it out of every row, and have that text printed in the digest. Pass `trustNames` per tool for names you are happy to show: `true` when you wrote that schema yourself, or a list of names. A name you pass as `id` is always shown.
+
+Pagination fields are only recognised by names that mean the same thing everywhere, such as `total_count`, `has_more` and `next_cursor`. Names like `count`, `total` or `next` mean different things in different APIs (in Django REST Framework, `count` is the total and `next` is a URL), so qfl never guesses them and lists them in `unsure`. Name the fields yourself, or pass `null` when there is none:
+
+```ts
+schemasFromMcpTools(toolDefinitions, {
+  list_orders: { total: "count", hasMore: null, nextCursor: null },
+});
+```
 
 ```ts
 const { schemas } = schemasFromMcpTools(toolDefinitions, {

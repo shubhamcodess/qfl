@@ -155,3 +155,32 @@ test("MCP: sessions are isolated and bounded", async () => {
   guardFor("carol"); // evicts the least recently used session (bob)
   assert.equal(guardFor("bob").stats.size, 0);
 });
+
+test("attributed digest: script and tool problems are told apart, with pages", async () => {
+  const g = new DigestGuard(schema);
+  const t = g.wrap({
+    list: async ({ page = 1 }: { page?: number } = {}) =>
+      page === 1
+        ? { items: rows(5), page, has_more: true, total_count: 20 }
+        : { items: [...rows(5, 10), { id: "x", amount: "12.50" }], page, has_more: true, total_count: 20 },
+  });
+  await t.list({ page: 1 });
+  await t.list({ page: 3 });
+  const d = renderDigest(g.stats, { format: "attributed", statePersists: false });
+  assert.match(d, /Each script starts fresh/);
+  assert.match(d, /pages fetched \[1, 3\]/);
+  assert.match(d, /YOUR SCRIPT skipped page\(s\) \[2\]\. Fetch them\./);
+  assert.match(d, /YOUR SCRIPT stopped early: page 3 said has_more=true and page 4 was never requested/);
+  assert.match(d, /TOOL: declared field 'amount' has the wrong type in 1 rows on page\(s\) \[3\]/);
+  assert.match(d, /Running the same calls again will not change the TOOL lines above\./);
+  assert.ok(clean(renderDigest(new DigestGuard(schema).stats, { format: "attributed" })));
+});
+
+test("attributed digest: calls still running are reported without blame", () => {
+  const g = new DigestGuard(schema);
+  g.wrap({ list: () => new Promise(() => {}) }).list({ page: 1 });
+  const d = renderDigest(g.stats, { format: "attributed" });
+  assert.match(d, /  ! 1 call\(s\) had not finished when this digest was made\./);
+  assert.doesNotMatch(d, /! (TOOL|YOUR SCRIPT)/);
+  assert.doesNotMatch(d, /Running the same calls again/);
+});

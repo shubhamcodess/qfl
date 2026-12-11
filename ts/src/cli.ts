@@ -14,7 +14,7 @@ import { ToolSchema, type SchemaDict } from "./schema.js";
 interface Call { tool: string; args?: Record<string, unknown>; response?: unknown; error?: boolean }
 
 function usage(): never {
-  console.error("usage: qfl check --schema schema.json --calls calls.json [--json]");
+  console.error("usage: qfl check --schema schema.json --calls calls.json [--attributed] [--json]");
   process.exit(2);
 }
 
@@ -29,6 +29,7 @@ function main(argv: string[]): number {
   const callsPath = opt("--calls");
   if (!schemaPath || !callsPath) usage();
   const asJson = rest.includes("--json");
+  const format = rest.includes("--attributed") ? "attributed" : "plain";
 
   const rawSchema = JSON.parse(readFileSync(schemaPath, "utf8")) as Record<string, SchemaDict>;
   const calls = JSON.parse(readFileSync(callsPath, "utf8")) as Call[];
@@ -57,7 +58,7 @@ function main(argv: string[]): number {
     }
   }
 
-  const digest = renderDigest(guard.stats);
+  const digest = renderDigest(guard.stats, { format });
   console.log(asJson ? JSON.stringify({ digest, error: null }, null, 2) : digest);
   return 0;
 }

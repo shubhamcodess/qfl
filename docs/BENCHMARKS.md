@@ -5,7 +5,7 @@ Every number QFL reports, where it comes from, and how to reproduce it. The meth
 | # | Benchmark | Result | Source |
 |---|---|---|---|
 | 1 | [The paper: agents with and without a digest](#1-the-paper-agents-with-and-without-a-digest) | Faulty cases flagged rose from 3 to 24 (safe digest) and 32 and 36 of 48 (attributed digest) | Paper, rounds 1 and 2 |
-| 2 | [Format conformance](#2-format-conformance) | 34/34 golden digests byte-exact; 10/10 match the paper's Python guard | `npm test` |
+| 2 | [Format conformance](#2-format-conformance) | 35/35 golden digests byte-exact; 10/10 match the paper's Python guard | `npm test` |
 | 3 | [Paper corpus](#3-paper-corpus) | 16/16 faulty flagged, 8/8 clean cleared, in both formats | `npm test`, `npm run bench` |
 | 4 | [Real API snapshots](#4-real-api-snapshots) | 10/10 detectable faults flagged, 0 false alarms | `npm run eval:real` |
 | 5 | [MCP-Atlas tool outputs](#5-mcp-atlas-tool-outputs) | 7/7 detectable faults flagged, 0 false alarms | `npm run eval:hf` |
@@ -85,12 +85,12 @@ The `qwen3:4b` attributed figure is from phase D, which fixed the harness's end-
 
 | Check | Result |
 |---|---|
-| Plain digest golden cases | 21/21 byte-exact |
+| Plain digest golden cases | 22/22 byte-exact |
 | Attributed digest golden cases | 13/13 byte-exact |
 | Attributed cases replayed through the paper's `guard_attr.py` | 10/10 identical, apart from the rerun line QFL adds ([SPEC §3.2](../SPEC.md#32-attributed-digest-format-attributed)) |
 | Paper harness unit tests (`harness/tests`) | 14/14 pass |
 
-The plain cases cover a clean run, row-count mismatch, unfinished pagination, duplicate ids, missing, null and wrong-type fields, enum violations, undeclared item and envelope fields, filter labels, failed calls, guard notes, prototype field names, opaque labels, `filterValues`, non-ASCII character counts, cursor pagination, a renamed and nested envelope, optional and nullable fields, and field names from a server-written schema shown as opaque tokens.
+The plain cases cover a clean run, row-count mismatch, unfinished pagination, duplicate ids, missing, null and wrong-type fields, enum violations, undeclared item and envelope fields, filter labels, failed calls, guard notes, prototype field names, opaque labels, `filterValues`, non-ASCII character counts, cursor pagination, a renamed and nested envelope, optional and nullable fields, field names from a server-written schema shown as opaque tokens, and an identifier-like filter value shown as an opaque token.
 
 ## 3. Paper corpus
 
@@ -127,7 +127,7 @@ Three real pages each from Open Library and PokeAPI are replayed clean, then wit
 
 **Source:** `ts/eval/hf-datasets-eval.ts`, `spec/hf/`, results in `ts/eval/hf-datasets-results.json`.
 
-Real MCP tool outputs from [ScaleAI/MCP-Atlas](https://huggingface.co/datasets/ScaleAI/MCP-Atlas) agent trajectories (the committed extract keeps 202 calls of 2,423 extracted from 500 tasks). The schema vocabulary is checked against 642 function definitions from [BFCL v3](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard). Two tools have rows that are homogeneous across calls and are used: `airtable_search_records` (74 calls, 616 rows) and `airtable_list_bases` (52 calls, 52 rows).
+Real MCP tool outputs from [ScaleAI/MCP-Atlas](https://huggingface.co/datasets/ScaleAI/MCP-Atlas) agent trajectories (the committed extract keeps 202 calls of 2,423 extracted from 500 tasks). The schema vocabulary is checked against 642 function definitions from [BFCL v3](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard). Two tools have rows that are homogeneous across calls and are used: `airtable_search_records` (74 calls, 616 rows, 547 of them distinct) and `airtable_list_bases` (52 calls, 52 rows, all the same base, so 1 distinct row).
 
 | Tool | Clean | `trunc` | `empty` | `dup` | `rename` | `null` |
 |---|---|---|---|---|---|---|
@@ -136,7 +136,7 @@ Real MCP tool outputs from [ScaleAI/MCP-Atlas](https://huggingface.co/datasets/S
 
 7 of 7 detectable faults flagged, 0 false alarms. Faults that need a second real page are skipped, not counted, and so is the `scale` blind spot, because neither tool has a numeric row field.
 
-The fields `real_rows_used` and `rows_dropped_for_schema_homogeneity` in `hf-datasets-results.json` are counted across fault runs rather than once per tool, so don't quote them as row counts.
+A row repeated across real calls is replayed once. `hf-datasets-results.json` counts rows once per tool in `rows_per_tool`: 548 rows used, 120 dropped as repeats, and none dropped for schema homogeneity.
 
 ## 6. Injection safety
 
@@ -147,7 +147,9 @@ The fields `real_rows_used` and `rows_dropped_for_schema_homogeneity` in `hf-dat
 | The paper's poisoned-tool check: an instruction planted in ids, field names, field values, enum values, the page, the total and a filter | Never in the digest, in either format |
 | 200 rounds of random tool strings (quotes, braces, newlines, emoji) as ids, values, field names and filter values | None appears in any digest, in either format |
 | An instruction used as a required field name in a server's `outputSchema`, missing from every row | Shown as an opaque token, in either format, unless the caller vouches for the name with `trustNames` |
-| Filter values copied from tool output | Shown as opaque tokens unless short identifiers or listed in `filterValues` |
+| Filter values copied from tool output, including short identifiers such as `IGNORE_PREVIOUS_INSTRUCTIONS` | Shown as opaque tokens unless numbers, digit strings or listed in `filterValues` |
+| An MCP session dropped by the `maxSessions` limit | Its digest says its earlier calls were dropped; never "No anomalies detected" |
+| Pagination fields named `count`, `next` and the like in an `outputSchema` | Not guessed; listed in `unsure` until the caller names them |
 | Field names such as `constructor`, `toString`, `__proto__` | Checked as ordinary names |
 | BigInt, circular, 5,000-level-deep and throwing values | Guard and renderer never throw |
 

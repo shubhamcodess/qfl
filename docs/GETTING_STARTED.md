@@ -97,7 +97,7 @@ const guard = new DigestGuard({
 });
 ```
 
-Filter values appear in the digest's call label only when they are short identifiers (`acct_42`, `2026-12`), numbers or booleans. Free text such as a search query shows as an opaque token, because the script may have copied it from a tool. To show a fixed set of values verbatim, list them:
+Filter values appear in the digest's call label only when you chose them: numbers, booleans, strings of digits, and values you list in `filterValues`. Any other string, even a short one like `acct_42`, shows as an opaque token, because the script may have copied it from a tool and a short identifier can still spell an instruction. To show a fixed set of values verbatim, list them:
 
 ```ts
 search_orders: {

@@ -18,10 +18,10 @@ export interface FieldSpec {
 export interface ResponseShape {
   /** The list of rows. Default `items`. Use `""` when the response itself is the list. */
   items?: string;
-  /** The declared total number of rows. Default `total_count`. */
-  total?: string;
-  /** Whether another page exists. Default `has_more`. */
-  hasMore?: string;
+  /** The declared total number of rows. Default `total_count`. `null`: the response has none. */
+  total?: string | null;
+  /** Whether another page exists. Default `has_more`. `null`: the response has none. */
+  hasMore?: string | null;
   /** The cursor for the next page, for cursor-paginated tools. No default. */
   nextCursor?: string;
 }
@@ -63,7 +63,7 @@ export interface SchemaDict {
 
 export const DEFAULT_ENVELOPE = ["items", "page", "has_more", "total_count"];
 
-const DEFAULT_RESPONSE: Required<Omit<ResponseShape, "nextCursor">> = {
+const DEFAULT_RESPONSE: { items: string; total: string | null; hasMore: string | null } = {
   items: "items",
   total: "total_count",
   hasMore: "has_more",
@@ -75,7 +75,7 @@ export class ToolSchema {
   readonly filters: string[];
   readonly filterValues: Record<string, unknown[]>;
   readonly envelope: string[];
-  readonly response: { items: string; total: string; hasMore: string; nextCursor?: string };
+  readonly response: { items: string; total: string | null; hasMore: string | null; nextCursor?: string };
   readonly request: { page: string; cursor?: string };
   readonly untrustedNames: boolean;
   readonly shownNames: ReadonlySet<string>;

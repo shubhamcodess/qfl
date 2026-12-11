@@ -106,25 +106,63 @@ function schemaId(adapter: Adapter): string {
   return (adapter.schema.id as string) ?? "id";
 }
 
-function runTool(adapter: Adapter, calls: RawCall[], fault: Fault | null): { flagged: boolean; digest: string; changed: boolean } {
+interface RowCounts {
+  real_calls: number;
+  calls_with_rows: number;
+  rows_in_outputs: number;
+  rows_used: number;
+  rows_dropped_for_schema_homogeneity: number;
+  rows_dropped_as_repeats: number;
+}
+
+/**
+ * The real pages one tool replays, and how its rows were counted. Computed once
+ * per tool, so the counts in the results file do not depend on how many fault
+ * runs there were.
+ */
+function realPages(adapter: Adapter, calls: RawCall[]): { pages: any[][]; counts: RowCounts } {
   const rawPages = calls.map((c) => adapter.items(c.output)).filter((x): x is any[] => Array.isArray(x) && x.length > 0);
   assert.ok(rawPages.length >= 1, `${adapter.tool}: need at least 1 real output, got ${rawPages.length}`);
   // The snapshot is treated as a complete world: rows repeated across real calls
-  // (they exist -- see hf-datasets-results.json) are kept once.
+  // (they exist -- see rows_dropped_as_repeats in hf-datasets-results.json) are kept once.
   const seen = new Set<string>();
   const declared = new Set(Object.keys(adapter.schema.fields as object));
   declared.add(schemaId(adapter));
-  droppedRows += rawPages.reduce((n, p) => n + p.length, 0);
+  let heterogeneous = 0;
+  let repeats = 0;
   const pages = rawPages.map((p) => p.filter((x) => {
     // real APIs have per-row optional fields; the baseline keeps homogeneous rows
-    const keys = Object.keys(x);
-    if (!keys.every((k) => declared.has(k)) || !keys.includes(schemaId(adapter))) return false;
+    const keys = x && typeof x === "object" ? Object.keys(x) : [];
+    if (!keys.every((k) => declared.has(k)) || !keys.includes(schemaId(adapter))) {
+      heterogeneous += 1;
+      return false;
+    }
     const k = JSON.stringify(x[schemaId(adapter)] ?? x);
-    if (seen.has(k)) return false;
+    if (seen.has(k)) {
+      repeats += 1;
+      return false;
+    }
     seen.add(k);
     return true;
   })).filter((p) => p.length > 0);
-  droppedRows -= pages.reduce((n, p) => n + p.length, 0);
+  const rowsIn = rawPages.reduce((n, p) => n + p.length, 0);
+  const used = pages.reduce((n, p) => n + p.length, 0);
+  assert.equal(rowsIn, used + heterogeneous + repeats, "every real row is counted once");
+  return {
+    pages,
+    counts: {
+      real_calls: calls.length,
+      calls_with_rows: rawPages.length,
+      rows_in_outputs: rowsIn,
+      rows_used: used,
+      rows_dropped_for_schema_homogeneity: heterogeneous,
+      rows_dropped_as_repeats: repeats,
+    },
+  };
+}
+
+function runTool(adapter: Adapter, calls: RawCall[], fault: Fault | null): { flagged: boolean; digest: string; changed: boolean } {
+  const { pages } = realPages(adapter, calls);
   const total = pages.reduce((n, p) => n + p.length, 0);
   const byPage = pages.map((p, i) => envelope(p, i, pages.length, total));
 
@@ -153,7 +191,7 @@ function runTool(adapter: Adapter, calls: RawCall[], fault: Fault | null): { fla
 const atlas = load("mcp_atlas_json_calls.json") as { calls: RawCall[]; source: string };
 const bfcl = load("bfcl_functions.json") as { functions: any[]; source: string };
 const outcomes: Outcome[] = [];
-let droppedRows = 0;
+const rowCounts: Record<string, RowCounts> = {};
 
 test("datasets are real and non-trivial", () => {
   assert.ok(atlas.calls.length >= 200, "MCP-Atlas outputs (trimmed extract)");
@@ -174,6 +212,7 @@ test("datasets are real and non-trivial", () => {
 
 for (const adapter of ADAPTERS) {
   const calls = atlas.calls.filter((c) => c.tool === adapter.tool);
+  rowCounts[adapter.tool] = realPages(adapter, calls).counts;
 
   test(`${adapter.tool}: real outputs replay cleanly`, () => {
     const { flagged, digest } = runTool(adapter, calls, null);
@@ -204,8 +243,11 @@ test.after(() => {
       schemas: bfcl.source,
     },
     tools: ADAPTERS.map((a) => a.tool),
-    real_rows_used: outcomes.length, // placeholder replaced below
-    rows_dropped_for_schema_homogeneity: droppedRows,
+    // Counted once per tool from the real outputs, not per fault run.
+    real_rows_used: Object.values(rowCounts).reduce((n, c) => n + c.rows_used, 0),
+    rows_dropped_for_schema_homogeneity: Object.values(rowCounts).reduce((n, c) => n + c.rows_dropped_for_schema_homogeneity, 0),
+    rows_dropped_as_repeats: Object.values(rowCounts).reduce((n, c) => n + c.rows_dropped_as_repeats, 0),
+    rows_per_tool: rowCounts,
     detectable_faults: detectable.length,
     detected,
     detection_rate: detectable.length ? detected / detectable.length : null,

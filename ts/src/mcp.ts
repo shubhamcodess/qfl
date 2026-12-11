@@ -15,6 +15,7 @@ import { DigestGuard, NOTES, type ResponseAdapter, type ToolFn } from "./guard.j
 import { renderDigest, type RenderOptions } from "./render.js";
 import type { SchemaDict } from "./schema.js";
 import type { ToolSchema } from "./schema.js";
+import { createHash } from "node:crypto";
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -48,8 +49,18 @@ export const mcpResultAdapter: ResponseAdapter = (result) => {
 export interface McpGuardOptions {
   /** Key that separates one client's calls from another's. Default: `extra.sessionId`. */
   sessionKey?: (extra: unknown) => string | undefined;
-  /** Sessions kept before the least recently used one is dropped. Default 1000. */
+  /**
+   * Sessions kept before the least recently used one is dropped. Default 1000.
+   * A dropped session that makes more calls, or asks for its digest, gets a
+   * digest that says its earlier calls were dropped, so it never reads as clean.
+   */
   maxSessions?: number;
+  /**
+   * Dropped session keys remembered so a returning session can be flagged.
+   * Default 100,000 (or 10 x maxSessions, whichever is larger). Keys are stored
+   * as hashes.
+   */
+  maxDroppedSessions?: number;
   /** Override the response adapter. Default: mcpResultAdapter. */
   adapter?: ResponseAdapter;
 }
@@ -61,10 +72,16 @@ export interface GuardedMcpTools {
   guard: DigestGuard;
   /** The guard holding one session's calls (created on first use). */
   guardFor(sessionKey?: string): DigestGuard;
-  /** Wait for that session's pending calls, then render its digest. */
+  /**
+   * Wait for that session's pending calls, then render its digest. Does not
+   * create or refresh the session. A session dropped by `maxSessions` gets a
+   * digest that says so.
+   */
   digestFor(sessionKey?: string, render?: RenderOptions): Promise<string>;
   /** Forget a session's observations, for example when the session closes. */
   endSession(sessionKey: string): void;
+  /** Sessions dropped so far because of `maxSessions`. */
+  readonly droppedSessions: number;
 }
 
 const defaultSessionKey = (extra: unknown): string | undefined =>
@@ -78,7 +95,12 @@ export function guardMcpTools(
   const guard = new DigestGuard(schemas, { adapter: options.adapter ?? mcpResultAdapter });
   const sessionKey = options.sessionKey ?? defaultSessionKey;
   const maxSessions = Math.max(1, options.maxSessions ?? 1000);
+  const maxDropped = Math.max(1, options.maxDroppedSessions ?? Math.max(100_000, 10 * maxSessions));
   const sessions = new Map<string, DigestGuard>();
+  // Hashes of dropped session keys, oldest first, so a returning session is flagged.
+  const dropped = new Set<string>();
+  let droppedCount = 0;
+  const hashKey = (k: string) => createHash("sha256").update(k).digest("base64").slice(0, 22);
 
   const guardFor = (key?: string): DigestGuard => {
     if (key === undefined) return guard;
@@ -87,7 +109,15 @@ export function guardMcpTools(
       sessions.delete(key); // refresh recency
     } else {
       g = guard.fork();
-      if (sessions.size >= maxSessions) sessions.delete(sessions.keys().next().value as string);
+      const h = hashKey(key);
+      if (dropped.delete(h)) g.noteRun(NOTES.sessionDropped);
+      if (sessions.size >= maxSessions) {
+        const oldest = sessions.keys().next().value as string;
+        sessions.delete(oldest);
+        droppedCount += 1;
+        dropped.add(hashKey(oldest));
+        if (dropped.size > maxDropped) dropped.delete(dropped.values().next().value as string);
+      }
     }
     sessions.set(key, g);
     return g;
@@ -117,12 +147,22 @@ export function guardMcpTools(
     guard,
     guardFor,
     async digestFor(key?: string, render?: RenderOptions) {
-      const g = guardFor(key);
+      // Read without creating or refreshing a session, so asking for a digest
+      // never drops another session.
+      let g = key === undefined ? guard : sessions.get(key);
+      if (!g) {
+        g = guard.fork();
+        if (dropped.has(hashKey(key as string))) g.noteRun(NOTES.sessionDropped);
+      }
       await g.settled();
       return renderDigest(g.stats, render);
     },
     endSession(key: string) {
       sessions.delete(key);
+      dropped.delete(hashKey(key));
+    },
+    get droppedSessions() {
+      return droppedCount;
     },
   };
 }

@@ -4,6 +4,18 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-11
+
+The first release. QFL implements the injection-safe execution digest from the paper [*The Blind Script: Quiet Tool Faults in Code-Mode Agents and an Injection-Safe Execution Digest*](https://github.com/shubhamcodess/codemode-quiet-faults) and is ready for real code-mode runtimes and MCP servers. Install it from the GitHub release; it is not on npm yet.
+
+### Highlights
+
+- **Two digest formats.** The safe digest, and the paper's attributed digest (`format: "attributed"`, `qfl check --attributed`), which labels each problem as YOUR SCRIPT (fetch what you skipped) or TOOL (the data is inconsistent). 10 of its golden fixtures match the paper's Python reference byte for byte.
+- **Async tools and MCP.** Promise-returning handlers are observed when they settle, and `guardMcpTools` reads `structuredContent` and `isError` and keeps one guard per MCP session.
+- **Any response shape.** `response` and `request` describe where rows, totals, has-more flags and cursors are, cursor chains are followed, and `fromJsonSchema()` and `schemasFromMcpTools()` build schemas from an MCP `outputSchema`.
+- **Security and correctness fixes.** Tool text no longer reaches the digest through call labels or server-written schema field names, rendering never throws, fields named like `constructor` are checked, and a dropped MCP session no longer gets a clean digest. Details below.
+- **Release.** Each release is built, tested and attested by CI and published as a GitHub release with the npm tarball, its checksum and a signed build provenance attestation.
+
 ### Fixed
 
 - A session dropped by `guardMcpTools` after `maxSessions` used to get a clean digest. Its digest now carries a `(session)` note that its earlier calls were dropped, so it never reads as clean. `digestFor` no longer creates or refreshes a session, so asking for a digest cannot drop another one. `droppedSessions` counts drops, and `maxDroppedSessions` bounds how many dropped keys are remembered (SPEC §2.3).
@@ -45,9 +57,10 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ### Release
 
-- A release workflow publishes `@qfl/core` to npm with provenance when a `vX.Y.Z` tag is pushed, behind an `npm-publish` environment that the maintainer approves. See `docs/RELEASING.md`.
+- Pushing a `vX.Y.Z` tag runs a release workflow that builds and tests the package and publishes a GitHub release with the npm tarball, `SHA256SUMS` and a build provenance attestation, with notes from this changelog. See `docs/RELEASING.md`.
+- A separate, manually started workflow publishes `@qfl/core` to npm with provenance, behind an `npm-publish` environment that the maintainer approves. Pushing a tag no longer publishes to npm.
 - The npm package now includes the README, license and changelog, and its metadata links to the repository directory.
-- The README and getting-started guide say that `@qfl/core` is not on npm yet and how to build it from source meanwhile.
+- The README, getting-started guide and library guide install from the GitHub release tarball, say that `@qfl/core` is not on npm yet, and show how to verify a download.
 - `engines.node` is now `>=20`, matching what CI tests.
 
 ### Documentation
@@ -61,7 +74,9 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 - Added `docs/GUIDE.md`, a guide to using `@qfl/core` as a library, with recipes and an API reference.
 - Added `npm run bench` (`ts/eval/benchmark.ts`), which measures detection by fault type, overhead per call and digest size, and writes `ts/eval/benchmark-results.json`.
 
-## [0.1.0] — 2026-12-10
+## 0.1.0 — 2026-12-10
+
+Development version. It was never tagged or published.
 
 ### Added
 
@@ -70,5 +85,5 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 - MCP-style handler adapter and `qfl check` replay CLI.
 - Golden format fixtures, paper corpus checks, and seeded-fault evaluation suites.
 
-[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/shubhamcodess/qfl/releases/tag/v0.1.0
+[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0

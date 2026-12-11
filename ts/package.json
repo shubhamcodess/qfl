@@ -1,6 +1,6 @@
 {
   "name": "@qfl/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Quiet-fault lint for tool-calling agents: injection-safe execution digests from declared tool schemas.",
   "keywords": [
     "agents",

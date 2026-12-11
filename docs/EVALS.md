@@ -21,10 +21,12 @@ GitHub Actions runs the suite on Node.js 20, 22, and 24 and uploads those files 
 
 ## 1. Format conformance
 
-**Source:** `ts/test/conformance.test.ts` (runtime behaviour: `ts/test/runtime.test.ts`; injection safety: `ts/test/security.test.ts`)
+**Source:** `ts/test/conformance.test.ts` (runtime behaviour: `ts/test/runtime.test.ts`; injection safety: `ts/test/security.test.ts`; response shapes and JSON Schema import: `ts/test/shapes.test.ts`)
 **Data:** `spec/fixtures.json`
 
-Seventeen golden cases pin the plain execution-digest format byte-for-byte, and thirteen more in `spec/fixtures-attributed.json` pin the attributed format. Ten of the attributed cases are also checked against the paper's own `guard_attr.py` with `spec/reference/compare_attributed.py`; they match byte-for-byte apart from the rerun line qfl adds (SPEC §3.2). They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, filter labels, a failed call, a guard note, field names that collide with `Object.prototype`, an opaque filter label, declared `filterValues`, and opaque character counts for non-ASCII text.
+Twenty golden cases pin the plain execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, filter labels, a failed call, a guard note, field names that collide with `Object.prototype`, an opaque filter label, declared `filterValues`, opaque character counts for non-ASCII text, cursor pagination, a renamed and nested envelope, and optional and nullable fields.
+
+Thirteen more in `spec/fixtures-attributed.json` pin the attributed format. Ten of them are also checked against the paper's own `guard_attr.py` with `spec/reference/compare_attributed.py`; they match byte-for-byte apart from the rerun line qfl adds (SPEC §3.2).
 
 The security suite ports the paper's poisoned-tool check, runs 200 rounds of random tool strings (quotes, braces, newlines, emoji) and requires that none appears in the digest, and feeds BigInt, circular, 5,000-level-deep and throwing values to make sure the guard and renderer never raise.
 

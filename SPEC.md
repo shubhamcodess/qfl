@@ -17,14 +17,17 @@ For each tool name, a declaration:
 | key | meaning |
 |---|---|
 | `id` | item field that uniquely identifies a row (default `id`) |
-| `fields` | `{name: {"type": "str"|"num"|"int"|"bool"|"any", "enum": [...]}}` |
+| `fields` | `{name: {"type": "str"|"num"|"int"|"bool"|"any", "enum": [...], "optional": bool, "nullable": bool}}` |
 | `filters` | argument names echoed in the call label (§2.1) |
 | `filterValues` | optional `{filter: [values]}`: values safe to show verbatim in the label (§2.1) |
-| `envelope` | response keys that are expected (default `items, page, has_more, total_count`) |
+| `response` | optional: where the response keeps `items`, `total`, `hasMore` and `nextCursor` (keys or dotted paths; defaults `items`, `total_count`, `has_more`, none). `items: ""` means the response itself is the list of rows |
+| `request` | optional: the request arguments that select a page, `page` (default `page`) and `cursor` (none) |
+| `envelope` | top-level response keys that are expected. Default: `items, page, has_more, total_count`; with `response`, the first segment of each `response` path plus `page` |
 
 Type rules: `num` is any JSON number (booleans excluded); `int` is an integer
 (booleans excluded); `str` is a string; `bool` is a boolean. `any`, or no
-declared type, accepts anything.
+declared type, accepts anything. An `optional` field may be absent and a
+`nullable` field may be null without being reported; one does not imply the other.
 
 Schema keys, field names and filter names are looked up as *own* properties
 only. A field or tool named `constructor`, `toString` or `__proto__` is an
@@ -33,13 +36,49 @@ ordinary name and must not match anything inherited from the host language.
 ### 1.2 Observed calls
 
 A sequence of `(tool, arguments, response)` where `response` is a JSON object,
-normally `{"items": [...], "page": n, "has_more": bool, "total_count": n}`.
+normally `{"items": [...], "page": n, "has_more": bool, "total_count": n}`, or
+the shape the schema's `response` describes. A response whose rows value is
+present and truthy but not a list records the note `the list of rows was not a list`.
+
+**Requested page.** For a page-numbered tool, a call's page is its page argument,
+or 1. A tool is *cursor-paged* when its schema names `response.nextCursor` or
+`request.cursor`. Its pages are numbered by following the cursor chain: a call
+with no cursor (or an empty one) is page 1, and a call whose cursor the tool
+returned as the next cursor on page *n* is page *n + 1*. A cursor the guard never
+saw returned keeps its own value as the page key, and is shown as an opaque token
+(§2.1). For cursor-paged tools, `has_more` is the `hasMore` value when the
+response has one, else whether the next cursor is present and non-empty.
+Cursor values never appear in the digest.
 A call may instead have *failed*: it threw, its Promise rejected, or (MCP) it
 returned `isError: true`. A call may also still be *pending* when the digest is
 rendered.
 
 Implementations may apply a response adapter first. The MCP adapter inspects a
 `CallToolResult`'s `structuredContent`, or else a single JSON text content block.
+
+### 1.3 Schemas from JSON Schema
+
+A schema may be built from a JSON Schema for the tool's output, such as an MCP
+tool's `outputSchema` (`fromJsonSchema`, `schemasFromMcpTools`). Local `$ref`s
+(`#/...`), `allOf`, `anyOf`/`oneOf` and `nullable` are followed. The mapping:
+
+- **Rows:** the schema itself if it is an array of objects (`items: ""`);
+  otherwise the top-level array-of-objects property named `items`, `results`,
+  `data`, `records`, `rows`, `entries` or `list`, or the only such property.
+  With none, the conversion fails rather than guessing.
+- **Fields:** each row property. `string`, `integer`, `number`, `boolean` map to
+  `str`, `int`, `num`, `bool`; anything else, or a union of types, to `any`.
+  `enum` is kept (without `null`). A property not in `required` is `optional`; one
+  that allows `null` is `nullable`.
+- **id:** the caller's choice, else `id` if present, else the first required
+  string or integer field.
+- **Pagination:** the first numeric property named `total_count`, `totalCount`,
+  `total`, `count`, `total_results` or `totalResults`; the first boolean named
+  `has_more`, `hasMore`, `more`, `has_next` or `hasNext`; the first string named
+  `next_cursor`, `nextCursor`, `next_page_token`, `nextPageToken`, `cursor` or
+  `next` (which makes the tool cursor-paged, with request argument `cursor`
+  unless the caller names another).
+- **envelope:** every top-level property.
 
 ## 2. Accumulated state
 
@@ -52,14 +91,15 @@ duplicate-id count, last integer `total_count` seen, `{page: has_more}`, and
 counters for missing / null / wrong-type fields, enum violations per field, and
 undeclared item and envelope field names.
 
-For each response: if `total_count` is an integer, record it. Record
-`pages[args.page or 1] = bool(response.has_more)`. Every envelope key not in the
-schema is undeclared. For each item (a JSON object): count an id as duplicate if
-already seen; for each declared field, classify it as missing, null, wrong type
+For each response: if the total field is present, record it (the digest uses it
+only when it is an integer). Record `pages[requested page] = has_more` (§1.2).
+Every top-level key not in `envelope` is undeclared. For each item (a JSON
+object): count an id as duplicate if already seen; for each declared field,
+classify it as missing (unless `optional`), null (unless `nullable`), wrong type
 (first match wins), or enum violation; collect item keys not declared.
 
-For each failed call, count a failure against the requested page
-(`args.page or 1`). Count pending calls.
+For each failed call, count a failure against the requested page (§1.2). Count
+pending calls.
 
 ### 2.1 Call labels
 

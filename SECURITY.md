@@ -6,12 +6,12 @@ qfl is designed to make one agent boundary safer: the summary of tool results th
 
 | Version | Support status |
 |---|---|
-| `0.1.x` | Supported |
+| `1.0.x` | Supported |
 | Earlier versions | Unsupported |
 
 ## Getting qfl safely
 
-The only official package is `@qfl/core`, published from this repository's [release workflow](.github/workflows/release.yml) with npm provenance. Until the first release, build it from source as the [README](README.md#install) explains. Check an installed release with `npm audit signatures`; see [docs/RELEASING.md](docs/RELEASING.md).
+The only official package is `@qfl/core`, built from this repository by its [release workflow](.github/workflows/release.yml) and attached to a [GitHub release](https://github.com/shubhamcodess/qfl/releases) with a SHA-256 checksum and a signed build provenance attestation. It is not on npm yet. Check a download with `gh attestation verify qfl-core-<version>.tgz --repo shubhamcodess/qfl`; see [docs/RELEASING.md](docs/RELEASING.md#verifying-a-release).
 
 ## Report a vulnerability privately
 

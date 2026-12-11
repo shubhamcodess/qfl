@@ -31,10 +31,10 @@ QFL never changes a response, never retries, and never throws into your tool pat
 ## 2. Install
 
 ```bash
-npm install @qfl/core
+npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz
 ```
 
-`@qfl/core` is not on npm yet. Until the first release, build it from source as the [README](../README.md#install) shows. It needs Node.js 20 or newer and is ESM only.
+That is the tarball attached to the [v1.0.0 GitHub release](https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0). `@qfl/core` is not on npm yet; once it is, `npm install @qfl/core` installs the same package. It needs Node.js 20 or newer and is ESM only.
 
 ```ts
 import { DigestGuard, renderDigest } from "@qfl/core";
@@ -340,7 +340,7 @@ QFL keeps tool text out of the digest. It doesn't make the rest of your agent sa
 - [ ] **Don't build notes or labels from tool output** in custom adapters or wrappers.
 - [ ] **Remember the script's own output is not filtered.** If the script prints tool text, the model sees it. QFL adds no text of its own from tools.
 - [ ] **Keep your other controls.** QFL is not a sandbox, an authorization check or a validator of business truth. A wrong value that matches the schema passes.
-- [ ] **Pin and verify the package.** Install only from this repository's releases, which carry npm provenance.
+- [ ] **Pin and verify the package.** Install a fixed version from this repository's [releases](https://github.com/shubhamcodess/qfl/releases) and check it with `SHA256SUMS` or `gh attestation verify` ([RELEASING.md](RELEASING.md#verifying-a-release)).
 
 See [SECURITY.md](../SECURITY.md) to report a vulnerability, and the [architecture notes](ARCHITECTURE.md#injection-safety-boundary) for the full safety boundary.
 

@@ -1,12 +1,10 @@
 /**
  * The install command, in the hero and in the install section.
  *
- * The install section offers two sources: npm (`npm install qfl`) and
- * the latest GitHub release. The GitHub option never names a fixed tag: on
- * load the page asks GitHub's API for the latest release and uses its .tgz
- * asset, so a new release shows up here without a rebuild. The page also asks
- * the npm registry whether the package is out; until it is, npm is shown as
- * not available yet and the hero uses the GitHub release.
+ * npm is the default everywhere: `npm install qfl`. The install section also
+ * offers the GitHub release. That option links only to releases/latest and
+ * never names a tag or version, so a new release needs no change here. On load
+ * the page asks the npm registry for the current version, only to show it.
  */
 import { PACKAGE } from "../config";
 import { $$, codeHtml, copyText, h } from "./util";
@@ -40,22 +38,16 @@ return scriptOutput + "\\n" + digest;`;
 type Source = "npm" | "github";
 
 const state = {
-  /** The version on npm, or null while unknown or unpublished. */
-  npm: PACKAGE.published ? PACKAGE.version : (null as string | null),
-  /** The latest GitHub release and its .tgz asset. */
-  gh: { version: PACKAGE.version, tgz: PACKAGE.tarball },
-  /** Which source the install section shows. null means "pick for me". */
-  picked: null as Source | null,
+  /** The version on npm, once the registry has answered. */
+  npm: null as string | null,
+  /** Which source the install section shows. */
+  picked: "npm" as Source,
 };
 
-const RELEASE_ASSET = /^https:\/\/github\.com\/shubhamcodess\/qfl\/releases\/download\/[^/?#]+\/[^/?#]+\.tgz$/;
-
-function source(): Source {
-  return state.picked ?? (state.npm ? "npm" : "github");
-}
+const GH_CMD = "npm install ./qfl-*.tgz";
 
 function command(src: Source): string {
-  return src === "npm" ? `npm install ${PACKAGE.name}` : `npm install ${state.gh.tgz}`;
+  return src === "npm" ? `npm install ${PACKAGE.name}` : GH_CMD;
 }
 
 function setCmd(root: ParentNode, cmd: string): void {
@@ -66,34 +58,32 @@ function setCmd(root: ParentNode, cmd: string): void {
   for (const b of $$<HTMLButtonElement>("[data-install-copy]", root)) b.onclick = () => void copyText(cmd, "Install command copied");
 }
 
+const link = (href: string, text: string) => h("a", { href }, text);
+
+function npmLabel(): string {
+  return state.npm ? `${PACKAGE.name} ${state.npm}` : PACKAGE.name;
+}
+
 function note(src: Source): (string | Node)[] {
-  const link = (href: string, text: string) => h("a", { href }, text);
-  if (src === "npm") {
-    return state.npm
-      ? [`${PACKAGE.name} ${state.npm} on `, link(PACKAGE.npm, "npm"), ". MIT licensed."]
-      : [`${PACKAGE.name} isn't on npm yet. Until it is, install from the `, link(PACKAGE.latest, "latest GitHub release"), "."];
-  }
+  if (src === "npm") return [`${npmLabel()} on `, link(PACKAGE.npm, "npm"), ". MIT licensed."];
   return [
-    `Installs v${state.gh.version}, the `, link(PACKAGE.latest, "latest GitHub release"),
-    ". Or ", link(state.gh.tgz, "download the .tgz"), " and run npm install on the file.",
+    "Download the .tgz from the ", link(PACKAGE.latest, "latest GitHub release"),
+    ", then run this in the folder you saved it to.",
   ];
 }
 
 function render(): void {
-  const src = source();
-
-  // The hero shows one command: npm once it's out, the GitHub release before.
   const hero = document.querySelector<HTMLElement>("[data-install-hero]");
   if (hero) {
-    const heroSrc: Source = state.npm ? "npm" : "github";
-    setCmd(hero, command(heroSrc));
+    setCmd(hero, command("npm"));
     for (const el of $$("[data-install-note]", hero)) {
-      el.replaceChildren(...(state.npm
-        ? [`${PACKAGE.name} ${state.npm} on `, h("a", { href: PACKAGE.npm }, "npm"), ", or from the ", h("a", { href: "#install" }, "latest GitHub release"), "."]
-        : [`Installs the `, h("a", { href: PACKAGE.latest }, "latest GitHub release"), `. ${PACKAGE.name} isn't on npm yet.`]));
+      el.replaceChildren(`${npmLabel()} on `, link(PACKAGE.npm, "npm"), ", or from the ", link(PACKAGE.latest, "latest GitHub release"), ".");
     }
   }
+  for (const el of $$("[data-version]")) el.textContent = state.npm ? `v${state.npm}` : "";
+  for (const el of $$("[data-version-sep]")) el.hidden = !state.npm;
 
+  const src = state.picked;
   const box = document.querySelector<HTMLElement>("[data-install-box]");
   if (box) {
     setCmd(box, command(src));
@@ -112,22 +102,7 @@ async function npmVersion(): Promise<string | null> {
     const res = await fetch(`https://registry.npmjs.org/${PACKAGE.name}/latest`, { headers: { Accept: "application/json" } });
     if (!res.ok) return null;
     const { version } = (await res.json()) as { version?: string };
-    return typeof version === "string" && /^\d+\.\d+\.\d+/.test(version) ? version : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Ask GitHub for the latest release and its .tgz asset. */
-async function latestRelease(): Promise<{ version: string; tgz: string } | null> {
-  try {
-    const res = await fetch(PACKAGE.latestApi, { headers: { Accept: "application/vnd.github+json" } });
-    if (!res.ok) return null;
-    const rel = (await res.json()) as { tag_name?: string; assets?: { name?: string; browser_download_url?: string }[] };
-    const asset = (rel.assets ?? []).find((a) => typeof a.name === "string" && a.name.endsWith(".tgz"));
-    const url = asset?.browser_download_url;
-    if (typeof url !== "string" || !RELEASE_ASSET.test(url) || typeof rel.tag_name !== "string") return null;
-    return { version: rel.tag_name.replace(/^v/, ""), tgz: url };
+    return typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version) ? version : null;
   } catch {
     return null;
   }
@@ -141,8 +116,7 @@ export function initInstall(): void {
       render();
     });
   }
-  if (!state.npm) void npmVersion().then((v) => { if (v) { state.npm = v; render(); } });
-  void latestRelease().then((r) => { if (r) { state.gh = r; render(); } });
+  void npmVersion().then((v) => { if (v) { state.npm = v; render(); } });
 
   const snippet = document.getElementById("snippet");
   if (snippet) {

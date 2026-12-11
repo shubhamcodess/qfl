@@ -273,7 +273,7 @@ kbd {
 }
 /* A running header, as on a preprint page. */
 .sheet::before {
-  content: "qfl · technical report · v1.0.0";
+  content: "qfl · technical report";
   position: absolute; top: 18px; left: var(--pad); right: var(--pad);
   padding-bottom: 6px; border-bottom: 1px solid var(--line);
   font: 400 11px/1 var(--mono); letter-spacing: 0.04em; color: var(--faint);

@@ -1,101 +1,182 @@
 /**
- * The hero card: an agent script types itself out, runs against the paper's
- * tools in this page, and QFL's digest appears line by line. Loops through
- * three short stories. Everything shown is computed, not pasted.
+ * The hero card replays a short agent run, three times over with a different
+ * fault. Tool calls and QFL's line come from running the script against the
+ * paper's tools with the real library, in this page. The agent's two replies
+ * are written for the story, and the card's caption says so.
  */
-import { runScript } from "../lib/runScript";
-import { $, codeHtml, digestLine, onVisible, reducedMotion, sleep } from "./util";
+import { runScript, type CallRecord } from "../lib/runScript";
+import { $, esc, inr, onVisible, reducedMotion, sleep } from "./util";
 
-const STORIES = [
-  {
-    title: "skipped page · list_invoices",
-    fault: "rename",
-    code: `// Sum unpaid invoices. Page 2 is skipped by mistake.
-const p1 = tools.list_invoices({ status: "unpaid", page: 1 });
-const p3 = tools.list_invoices({ status: "unpaid", page: 3 });
-const rows = [...p1.items, ...p3.items];
-print("unpaid total:", rows.reduce((s, r) => s + (r.amount ?? 0), 0));`,
-  },
-  {
-    title: "truncated list · list_invoices",
-    fault: "trunc",
-    code: `// Follow has_more until the tool says there is no more.
-let total = 0;
+interface Story {
+  fault: string;
+  name: string;
+  first: string;
+  /** A second script the agent runs after reading QFL's line, when it can fix the problem itself. */
+  fix?: string;
+  second: (total: number) => string;
+}
+
+const UNTIL_DONE = (body: string) => `let total = 0;
 for (let page = 1; ; page++) {
+  const r = tools.list_invoices({ status: "unpaid", page });
+  ${body}
+  if (!r.has_more) break;
+}
+print(total);`;
+
+const STORIES: Story[] = [
+  {
+    fault: "none",
+    name: "Skipped page",
+    first: `let total = 0;
+for (const page of [1, 2]) {
   const r = tools.list_invoices({ status: "unpaid", page });
   for (const inv of r.items) total += inv.amount;
-  if (!r.has_more) break;
 }
-print("unpaid total:", total);`,
+print(total);`,
+    fix: UNTIL_DONE("for (const inv of r.items) total += inv.amount;"),
+    second: (t) => `It's ${inr(t)}. I had missed page 3.`,
   },
   {
-    title: "duplicated page · list_invoices",
-    fault: "dup",
-    code: `// Count unpaid invoices across all pages.
-let count = 0;
-for (let page = 1; ; page++) {
-  const r = tools.list_invoices({ status: "unpaid", page });
-  count += r.items.length;
-  if (!r.has_more) break;
-}
-print("unpaid invoices:", count);`,
+    fault: "trunc",
+    name: "Truncated list",
+    first: UNTIL_DONE("for (const inv of r.items) total += inv.amount;"),
+    second: () => "The tool sent only 10 of 62 invoices, so I can't give a reliable total.",
+  },
+  {
+    fault: "rename",
+    name: "Renamed field",
+    first: UNTIL_DONE("for (const inv of r.items) total += inv.amount ?? 0;"),
+    second: () => "37 of the 62 invoices came back without an amount, so this total is incomplete.",
   },
 ];
 
-export function initHero(): void {
-  const codeEl = $("#hero-code");
-  const printedEl = $("#hero-printed");
-  const digestEl = $("#hero-digest");
-  const titleEl = $("#hero-title");
-  const stepsEl = $("#hero-steps");
-  stepsEl.innerHTML = STORIES.map(() => "<i></i>").join("");
-  const marks = [...stepsEl.children] as HTMLElement[];
+interface Prepared {
+  story: Story;
+  calls: CallRecord[];
+  firstTotal: number;
+  extraCalls: CallRecord[];
+  fixedTotal: number;
+  tag: string;
+  line: string;
+}
+
+/** The first anomaly line of a digest, split into who it blames and its first sentence. */
+export function anomaly(digest: string | null): { tag: string; line: string } {
+  const raw = (digest ?? "").split("\n").find((l) => l.trimStart().startsWith("!")) ?? "";
+  const text = raw.trim().replace(/^!\s*/, "");
+  const script = text.startsWith("YOUR SCRIPT");
+  const rest = text.replace(/^YOUR SCRIPT\s*/, "").replace(/^TOOL:\s*/, "");
+  const first = rest.match(/^.*?\.(?=\s|$)/)?.[0] ?? rest;
+  return { tag: script ? "Your script" : "Tool", line: first.charAt(0).toUpperCase() + first.slice(1) };
+}
+
+async function prepare(story: Story): Promise<Prepared> {
+  const a = await runScript({ code: story.first, faultId: story.fault, qfl: true, format: "attributed" });
+  const { tag, line } = anomaly(a.digest);
+  let extraCalls: CallRecord[] = [];
+  let fixedTotal = Number(a.printed);
+  if (story.fix) {
+    const b = await runScript({ code: story.fix, faultId: story.fault, qfl: true, format: "attributed" });
+    const seen = new Set(a.calls.map((c) => c.args.page));
+    extraCalls = b.calls.filter((c) => !seen.has(c.args.page));
+    fixedTotal = Number(b.printed);
+  }
+  return { story, calls: a.calls, firstTotal: Number(a.printed), extraCalls, fixedTotal, tag, line };
+}
+
+function callRow(c: CallRecord, fresh = false): HTMLLIElement {
+  const li = document.createElement("li");
+  li.className = "call" + (fresh ? " fresh" : "");
+  const r = c.response;
+  const short = !r.has_more && r.page === 1 && r.items.length < r.total_count;
+  li.innerHTML =
+    `<span class="fn">list_invoices</span>` +
+    `<span class="arg">page ${esc(String(c.args.page))}</span>` +
+    `<span class="meta${short ? " warn" : ""}">${r.items.length} rows${short ? " · last page" : ""}</span>` +
+    `<span class="status">200</span>`;
+  return li;
+}
+
+export async function initHero(): Promise<void> {
+  const card = $("#run");
+  const body = $("#run-body");
+  const faultEl = $("#run-fault");
+  const calls = $("#run-calls");
+  const qfl = $("#run-qfl");
+  const tagEl = $("#run-qfl-tag");
+  const lineEl = $("#run-qfl-line");
+  const agent = $("#run-agent");
+  const first = $("#run-first");
+  const second = $("#run-second");
+  const progress = $("#run-progress");
+
+  const prepared = await Promise.all(STORIES.map(prepare));
+  progress.innerHTML = prepared.map(() => "<span><i></i></span>").join("");
+  const segs = [...progress.querySelectorAll("i")] as HTMLElement[];
 
   let visible = true;
-  onVisible($("#hero-run"), (v) => (visible = v), 0.05);
-  const waitVisible = async () => { while (!visible || document.hidden) await sleep(300); };
+  onVisible(card, (v) => (visible = v), 0.1);
+  const gate = async () => { while (!visible || document.hidden) await sleep(250); };
+  const step = async (ms: number) => { await sleep(ms); await gate(); };
 
-  async function show(i: number, animate: boolean) {
-    const s = STORIES[i];
-    marks.forEach((m, j) => m.classList.toggle("on", j === i));
-    titleEl.textContent = `agent script · ${s.title}`;
-    const run = await runScript({ code: s.code, faultId: s.fault, qfl: true, format: "attributed", statePersists: false });
-    const digest = (run.digest ?? "").split("\n").filter((l) => !/^(Tool-supplied|YOUR SCRIPT lines|Each script)/.test(l));
-    if (!animate) {
-      codeEl.innerHTML = codeHtml(s.code);
-      printedEl.textContent = run.printed;
-      digestEl.innerHTML = digest.map(digestLine).join("\n");
-      return;
-    }
-    printedEl.textContent = "";
-    digestEl.innerHTML = "";
-    codeEl.classList.add("caret");
-    for (let n = 0; n <= s.code.length; n += 3) {
-      await waitVisible();
-      codeEl.innerHTML = codeHtml(s.code.slice(0, n));
-      await sleep(14);
-    }
-    codeEl.innerHTML = codeHtml(s.code);
-    codeEl.classList.remove("caret");
-    await sleep(450);
-    printedEl.textContent = run.printed;
-    await sleep(700);
-    for (let k = 0; k < digest.length; k++) {
-      await waitVisible();
-      digestEl.innerHTML = digest.slice(0, k + 1).map(digestLine).join("\n");
-      await sleep(digest[k].includes("!") ? 650 : 220);
-    }
+  function render(p: Prepared, stage: number) {
+    faultEl.textContent = p.story.name;
+    const rows = [...p.calls.map((c) => callRow(c)), ...(stage >= 4 ? p.extraCalls.map((c) => callRow(c, true)) : [])];
+    rows.forEach((el) => el.classList.toggle("in", stage >= 1));
+    calls.replaceChildren(...rows);
+    tagEl.textContent = p.tag;
+    tagEl.dataset.kind = p.tag === "Tool" ? "tool" : "script";
+    lineEl.textContent = p.line;
+    first.textContent = `It's ${inr(p.firstTotal)}.`;
+    second.textContent = p.story.second(p.fixedTotal);
+    agent.classList.toggle("in", stage >= 2);
+    qfl.classList.toggle("in", stage >= 3);
+    agent.classList.toggle("revised", stage >= 5);
+    agent.classList.toggle("fixed", stage >= 5 && !!p.story.fix);
   }
 
   if (reducedMotion()) {
-    void show(0, false);
+    render(prepared[0], 5);
+    segs[0].style.transform = "scaleX(1)";
     return;
   }
-  void (async () => {
-    for (let i = 0; ; i = (i + 1) % STORIES.length) {
-      await show(i, true);
-      await sleep(5200);
-      await waitVisible();
+
+  const HOLD = 4200;
+  for (let i = 0; ; i = (i + 1) % prepared.length) {
+    const p = prepared[i];
+    segs.forEach((s, j) => {
+      s.style.transition = "none";
+      s.style.transform = `scaleX(${j < i ? 1 : 0})`;
+    });
+    body.classList.add("swap");
+    await step(360);
+    render(p, 0);
+    body.classList.remove("swap");
+    void segs[i].offsetWidth;
+    const total = 500 + p.calls.length * 420 + 300 + 1300 + 1300 + (p.story.fix ? 900 : 0) + HOLD;
+    segs[i].style.transition = `transform ${total}ms linear`;
+    segs[i].style.transform = "scaleX(1)";
+
+    await step(500);
+    for (let k = 0; k < p.calls.length; k++) {
+      (calls.children[k] as HTMLElement).classList.add("in");
+      await step(420);
     }
-  })();
+    await step(300);
+    agent.classList.add("in");
+    await step(1300);
+    qfl.classList.add("in");
+    await step(1300);
+    if (p.story.fix) {
+      render(p, 4);
+      const fresh = calls.querySelectorAll(".fresh");
+      fresh.forEach((el) => el.classList.remove("in"));
+      void (calls as HTMLElement).offsetWidth;
+      fresh.forEach((el) => el.classList.add("in"));
+      await step(900);
+    }
+    render(p, 5);
+    await step(HOLD);
+  }
 }

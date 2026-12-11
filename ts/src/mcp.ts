@@ -100,7 +100,9 @@ export function guardMcpTools(
   // Hashes of dropped session keys, oldest first, so a returning session is flagged.
   const dropped = new Set<string>();
   let droppedCount = 0;
-  const hashKey = (k: string) => createHash("sha256").update(k).digest("base64").slice(0, 22);
+  // String(): a custom sessionKey may return a non-string at run time, and hashing
+  // must never throw into the tool path.
+  const hashKey = (k: unknown) => createHash("sha256").update(String(k)).digest("base64").slice(0, 22);
 
   const guardFor = (key?: string): DigestGuard => {
     if (key === undefined) return guard;

@@ -1,0 +1,47 @@
+name: Release
+
+# Publishes @qfl/core to npm with a provenance statement when a version tag is
+# pushed. See docs/RELEASING.md. Nothing here runs on pull requests.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Create this environment in the repository settings and add the NPM_TOKEN
+    # secret to it. Add required reviewers there to approve each release by hand.
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # needed for npm provenance
+    defaults:
+      run:
+        working-directory: ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches package version
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${version}" >&2
+            exit 1
+          fi
+      - run: npm install
+      - name: Tests (fixtures + paper corpus)
+        run: npm test
+      - name: Real-world eval
+        run: npm run eval:real
+      - name: Package contents
+        run: npm pack --dry-run
+      - name: Publish with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

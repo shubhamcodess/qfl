@@ -3,3 +3,8 @@ dist/
 package-lock.json
 __pycache__/
 .DS_Store
+
+# copied in by `npm pack` (ts/package.json prepack)
+ts/README.md
+ts/LICENSE
+ts/CHANGELOG.md

@@ -31,7 +31,7 @@
         <a href="#how">How it works</a>
         <a href="#playground">Playground</a>
         <a href="#evaluation">Evaluation</a>
-        <a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md">Docs</a>
+        <a href="docs/index.html">Docs</a>
       </nav>
       <div class="nav-end">
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark theme">
@@ -57,6 +57,7 @@
       <a href="#install"><span>7</span>Installation</a>
       <a href="#limits"><span>8</span>Limitations</a>
       <a href="#cite"><span>9</span>Citation</a>
+      <a href="docs/index.html"><span>·</span>Docs</a>
     </nav>
   </header>
 
@@ -67,7 +68,7 @@
       <p class="tagline">The tool said 200 OK. The answer was still wrong.</p>
       <p class="authors"><span class="author">Shubham Prakash</span><span class="affil">Independent researcher</span></p>
       <div class="title-actions">
-        <a class="btn btn-primary" href="https://github.com/shubhamcodess/qfl/blob/main/docs/GETTING_STARTED.md">Get started <span aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="docs/index.html#/getting-started">Get started <span aria-hidden="true">→</span></a>
         <a class="btn" href="#paper">Read the paper</a>
         <a class="btn" href="#playground">Try the playground</a>
       </div>
@@ -254,26 +255,20 @@
           <aside class="app-side">
             <div class="key-box" id="key-box">
               <p class="side-label">Your OpenRouter key</p>
-              <p class="side-fine">The model runs on your own OpenRouter account. Your key stays in this browser tab and is sent only to openrouter.ai. This site has no server.</p>
-              <button class="btn btn-primary btn-block" id="or-connect" type="button">Connect OpenRouter</button>
-              <p class="side-fine">Creates a key for this site with a $1 spending limit.</p>
-              <details class="paste">
-                <summary>Or paste a key</summary>
-                <form id="or-paste" class="paste-row">
-                  <label class="sr" for="or-key">OpenRouter key</label>
-                  <input class="field" id="or-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" />
-                  <button class="btn" type="submit">Use</button>
-                </form>
-              </details>
+              <form id="or-paste" class="paste-row">
+                <label class="sr" for="or-key">OpenRouter key</label>
+                <input class="field" id="or-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" />
+                <button class="btn btn-primary" type="submit">Use key</button>
+              </form>
+              <p class="side-fine">The agent runs on OpenRouter's free models, so the key is not charged. It stays in this browser tab and is sent only to openrouter.ai. This site has no server.</p>
+              <p class="side-fine">No key yet? <button class="link-btn" id="or-connect" type="button">Sign in with OpenRouter</button> to make one for this site.</p>
             </div>
             <div class="key-ok" id="key-ok" hidden>
               <p class="side-label">OpenRouter</p>
-              <p class="side-fine"><span class="dot-ok" aria-hidden="true"></span>Connected for this tab. <button class="link-btn" id="or-forget" type="button">Forget key</button></p>
+              <p class="side-fine"><span class="dot-ok" aria-hidden="true"></span>Key saved for this tab. <button class="link-btn" id="or-forget" type="button">Forget key</button></p>
             </div>
-            <label class="side-label" for="live-model">Model</label>
-            <input class="field" id="live-model" list="model-list" spellcheck="false" autocomplete="off" />
-            <datalist id="model-list"></datalist>
-            <p class="side-fine" id="model-price"></p>
+            <p class="side-label">Model</p>
+            <p class="side-fine" id="model-info">Picked for you from OpenRouter's free models.</p>
             <label class="side-label" for="live-task">Question</label>
             <select id="live-task" data-custom></select>
             <label class="side-label" for="live-fault">Fault in list_invoices</label>
@@ -284,10 +279,11 @@
               <button role="radio" aria-checked="true" data-qfl="1">With qfl</button>
             </div>
             <button class="btn btn-primary btn-block" id="live-run" type="button">Run the agent</button>
+            <p class="side-fine" id="live-budget"></p>
             <p class="powered">Powered by <a href="https://openrouter.ai">OpenRouter</a></p>
           </aside>
           <div class="app-main" aria-live="polite">
-            <div class="main-bar"><span class="main-title" id="live-title">Pick a model and run the agent</span><span class="status-pill" id="live-status">idle</span></div>
+            <div class="main-bar"><span class="main-title" id="live-title">Paste a key and run the agent</span><span class="status-pill" id="live-status">idle</span></div>
             <ol class="turns" id="live-turns">
               <li class="turn empty">The agent writes JavaScript. Each script runs in a sandboxed worker in this tab, against the paper's tools with the fault you chose. With qfl on, the digest is appended to what the model reads, as in the paper.</li>
             </ol>
@@ -335,7 +331,7 @@
       </figure>
 
       <figure class="fig tbl-fig">
-        <figcaption class="cap-top"><b>Table 2.</b> Benchmarks. Commands run from the repository root. Full method and data in <a href="https://github.com/shubhamcodess/qfl/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>.</figcaption>
+        <figcaption class="cap-top"><b>Table 2.</b> Benchmarks. Commands run from the repository root. Full method and data in <a href="docs/index.html#/benchmarks">docs/BENCHMARKS.md</a>.</figcaption>
         <div class="tbl-wrap">
           <table class="tbl">
             <thead><tr><th scope="col">#</th><th scope="col">Benchmark</th><th scope="col" class="num">Result</th><th scope="col">Notes</th><th scope="col">Command</th></tr></thead>
@@ -371,12 +367,12 @@
           <figcaption class="cap-top"><b>Table 3.</b> Documentation.</figcaption>
           <table class="tbl doc-table">
             <tbody>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GETTING_STARTED.md">Getting started</a></th><td>Install, wrap, read your first digest</td></tr>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md">Library guide</a></th><td>Schemas, formats and every option</td></tr>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/INTEGRATION.md">Integration</a></th><td>Plugging qfl into an agent runtime</td></tr>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/SPEC.md">Specification</a></th><td>The digest format, byte for byte</td></tr>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/ARCHITECTURE.md">Architecture</a></th><td>How the guard watches responses</td></tr>
-              <tr><th scope="row"><a href="https://github.com/shubhamcodess/qfl/blob/main/CHANGELOG.md">Changelog</a></th><td>What changed in each release</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/getting-started">Getting started</a></th><td>Install, wrap, read your first digest</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/guide">Library guide</a></th><td>Schemas, formats and every option</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/integration">Integration</a></th><td>Plugging qfl into an agent runtime</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/spec">Specification</a></th><td>The digest format, byte for byte</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/architecture">Architecture</a></th><td>How the guard watches responses</td></tr>
+              <tr><th scope="row"><a href="docs/index.html#/changelog">Changelog</a></th><td>What changed in each release</td></tr>
             </tbody>
           </table>
         </figure>
@@ -434,10 +430,10 @@
           <div>
             <p class="footer-h">Docs</p>
             <ul>
-              <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GETTING_STARTED.md">Getting started</a></li>
-              <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md">Library guide</a></li>
-              <li><a href="https://github.com/shubhamcodess/qfl/blob/main/SPEC.md">Specification</a></li>
-              <li><a href="https://github.com/shubhamcodess/qfl/blob/main/CHANGELOG.md">Changelog</a></li>
+              <li><a href="docs/index.html#/getting-started">Getting started</a></li>
+              <li><a href="docs/index.html#/guide">Library guide</a></li>
+              <li><a href="docs/index.html#/spec">Specification</a></li>
+              <li><a href="docs/index.html#/changelog">Changelog</a></li>
               <li><a href="https://github.com/shubhamcodess/qfl/releases">Releases</a></li>
             </ul>
           </div>
@@ -446,7 +442,7 @@
             <ul>
               <li><a href="https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf">The Blind Script</a></li>
               <li><a href="https://github.com/shubhamcodess/codemode-quiet-faults">Code and data</a></li>
-              <li><a href="https://github.com/shubhamcodess/qfl/blob/main/docs/RESEARCH.md">Research notes</a></li>
+              <li><a href="docs/index.html#/research">Research notes</a></li>
               <li><button class="footer-btn" type="button" data-cite>Cite the paper</button></li>
               <li><button class="footer-btn" type="button" data-endorse>Request endorsement</button></li>
             </ul>
@@ -464,6 +460,13 @@
         </nav>
       </div>
 
+    </div>
+
+    <div class="wordmark" id="wordmark" aria-hidden="true">
+      <span class="wm wm-line">qfl</span>
+      <span class="wm wm-fill">qfl</span>
+    </div>
+    <div class="footer-inner footer-last">
       <div class="footer-bar">
         <p class="footer-legal"><span id="footer-year">© 2026</span> Shubham Prakash · <a href="https://github.com/shubhamcodess/qfl/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0">v1.0.0</a></p>
         <div class="footer-end">
@@ -474,11 +477,6 @@
         </div>
       </div>
       <p class="footer-build" id="build-info"></p>
-    </div>
-
-    <div class="wordmark" id="wordmark" aria-hidden="true">
-      <span class="wm wm-line">qfl</span>
-      <span class="wm wm-fill">qfl</span>
     </div>
   </footer>
 

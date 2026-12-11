@@ -57,3 +57,11 @@ After the first npm release you can switch to npm trusted publishing (OIDC) for 
 1. Cut the GitHub release first, as above.
 2. Run **Publish to npm** from the release's tag (and approve the `npm-publish` deployment if it has reviewers). The job checks that the tag matches the package version, runs the tests and the real-world eval, shows the package contents, and publishes.
 3. Check it: `npm view qfl@X.Y.Z` should list the version, and the package page should show "Provenance" with a link to the workflow run. Users can check an installed copy with `npm audit signatures`.
+
+## The website
+
+[.github/workflows/pages.yml](../.github/workflows/pages.yml) builds the site in `site/` and deploys it to GitHub Pages on every push to `main` that touches the site, the library source or the docs. The docs page renders `README.md`, `SPEC.md`, `CHANGELOG.md` and `docs/*.md` from the same commit, so a docs change redeploys the site. Pull requests run the site's tests and build without deploying.
+
+**One-time setup (maintainer):** in the repository settings, open **Pages** and set **Source** to **GitHub Actions**. Then run **Actions > Site > Run workflow** once, or push to `main`.
+
+The site's install box shows `npm install qfl` by default and reads the current version from the npm registry when it loads. Its GitHub option links to `releases/latest`, never to a fixed tag, so a new release needs no site change.

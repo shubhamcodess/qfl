@@ -17,23 +17,8 @@ import { initSelects } from "./components/select";
 import { initSheets } from "./components/sheet";
 import { initInstall } from "./components/install";
 import { initFooter } from "./components/footer";
+import { initTheme } from "./components/theme";
 import { $, $$, onVisible } from "./components/util";
-
-function initTheme(): void {
-  const btn = $("#theme-toggle");
-  const root = document.documentElement;
-  const sync = () => {
-    const dark = root.dataset.theme === "dark";
-    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-    $("meta[name=theme-color]").setAttribute("content", dark ? "#05060c" : "#e9ebf4");
-  };
-  btn.addEventListener("click", () => {
-    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("qfl.theme", root.dataset.theme); } catch { /* private mode */ }
-    sync();
-  });
-  sync();
-}
 
 function initNav(): void {
   const nav = $("#nav");

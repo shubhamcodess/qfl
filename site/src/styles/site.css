@@ -40,24 +40,24 @@
 }
 
 [data-theme="dark"] {
-  --bg: #05060c;
-  --sheet: #0b0d19;
-  --surface: #11142a;
-  --ink: #eef0fa;
-  --ink-2: #c5c9dc;
-  --muted: #9096b0;
-  --faint: #656b85;
-  --line: rgba(190, 200, 255, 0.1);
-  --line-strong: rgba(190, 200, 255, 0.2);
-  --rule: #c5c9dc;
+  --bg: #15172a;
+  --sheet: #1c1f35;
+  --surface: #242842;
+  --ink: #e6e8f4;
+  --ink-2: #c3c7dc;
+  --muted: #9ba0ba;
+  --faint: #727895;
+  --line: rgba(200, 208, 255, 0.12);
+  --line-strong: rgba(200, 208, 255, 0.23);
+  --rule: #c3c7dc;
   --wash: rgba(190, 200, 255, 0.04);
   --wash-2: rgba(190, 200, 255, 0.08);
   --hl: rgba(140, 130, 255, 0.1);
   --accent: #a59dff;
-  --dot: rgba(190, 200, 255, 0.09);
+  --dot: rgba(200, 208, 255, 0.1);
   --sb: rgba(200, 208, 255, 0.18);
   --sb-hover: rgba(200, 208, 255, 0.36);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 30px 70px -40px rgba(0, 0, 0, 0.9);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 30px 70px -40px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
@@ -767,9 +767,10 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .footer-cols a:hover, .footer-btn:hover { color: var(--ink); }
 
+.footer-inner.footer-last { padding-top: 0; padding-bottom: 32px; }
 .footer-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line-strong);
+  padding-top: 18px; border-top: 1px solid var(--line-strong);
 }
 .footer-legal { font: 400 13px/1.5 var(--sans); color: var(--muted); }
 .footer-legal a { color: var(--ink-2); }
@@ -787,15 +788,15 @@ a.lab-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .wordmark {
   --mx: 50%; --my: 50%; --tilt: 0deg;
   position: relative; display: grid; place-items: center;
-  margin-top: -2vw; padding: 0 24px; user-select: none;
-  font: 600 clamp(150px, 33vw, 440px)/0.8 var(--serif); letter-spacing: -0.04em; text-transform: lowercase;
-  height: 0.72em; overflow: hidden;
+  /* Room under the line box for the descender of the q, which reaches below it. */
+  margin: 8px auto 32px; padding: 0 24px 0.12em; user-select: none;
+  font: 600 clamp(140px, 30vw, 400px)/1 var(--serif); letter-spacing: -0.04em; text-transform: lowercase;
 }
 .wm { grid-area: 1 / 1; display: block; transform: skewX(var(--tilt)); transition: transform 0.4s ease-out; }
 /* The outline: a stroke painted under a fill the colour of the page, so the
    overlapping contours inside a variable font's letters stay hidden. */
 .wm-line { color: var(--bg); -webkit-text-stroke: 2.4px var(--line-strong); paint-order: stroke fill; }
-[data-theme="dark"] .wm-line { -webkit-text-stroke-color: rgba(190, 200, 255, 0.3); }
+[data-theme="dark"] .wm-line { -webkit-text-stroke-color: rgba(200, 208, 255, 0.32); }
 .wm-fill {
   color: transparent;
   background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%) no-repeat;

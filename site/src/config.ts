@@ -23,8 +23,8 @@ export const LAB = {
 
 export const LINKS = {
   repo: "https://github.com/shubhamcodess/qfl",
-  quickStart: "https://github.com/shubhamcodess/qfl#quick-start",
-  guide: "https://github.com/shubhamcodess/qfl/blob/main/docs/GUIDE.md",
+  quickStart: "docs/index.html#/overview/quick-start",
+  guide: "docs/index.html#/guide",
   paperPdf: "https://github.com/shubhamcodess/codemode-quiet-faults/blob/main/paper/main.pdf",
   paperRepo: "https://github.com/shubhamcodess/codemode-quiet-faults",
 };
@@ -48,18 +48,20 @@ export const installCommand = () =>
   PACKAGE.published ? `npm install ${PACKAGE.name}` : `npm install ${PACKAGE.tarball}`;
 
 const GH = "https://github.com/shubhamcodess/qfl";
+/** Pages of the docs site at docs/, which renders the repository's own Markdown. */
+const D = "docs/index.html#";
 const PAPER = "https://github.com/shubhamcodess/codemode-quiet-faults";
 export const DOCS = {
-  readme: `${GH}#readme`,
-  start: `${GH}/blob/main/docs/GETTING_STARTED.md`,
-  guide: `${GH}/blob/main/docs/GUIDE.md`,
-  integration: `${GH}/blob/main/docs/INTEGRATION.md`,
-  spec: `${GH}/blob/main/SPEC.md`,
-  architecture: `${GH}/blob/main/docs/ARCHITECTURE.md`,
-  benchmarks: `${GH}/blob/main/docs/BENCHMARKS.md`,
-  evals: `${GH}/blob/main/docs/EVALS.md`,
-  research: `${GH}/blob/main/docs/RESEARCH.md`,
-  changelog: `${GH}/blob/main/CHANGELOG.md`,
+  readme: `${D}/overview`,
+  start: `${D}/getting-started`,
+  guide: `${D}/guide`,
+  integration: `${D}/integration`,
+  spec: `${D}/spec`,
+  architecture: `${D}/architecture`,
+  benchmarks: `${D}/benchmarks`,
+  evals: `${D}/evals`,
+  research: `${D}/research`,
+  changelog: `${D}/changelog`,
   releases: `${GH}/releases`,
   issues: `${GH}/issues`,
   contributing: `${GH}/blob/main/CONTRIBUTING.md`,

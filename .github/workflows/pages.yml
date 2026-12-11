@@ -3,9 +3,25 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "ts/src/**", ".github/workflows/pages.yml"]
+    paths:
+      - "site/**"
+      - "ts/src/**"
+      # The docs page renders these files, so a docs change redeploys the site.
+      - "docs/**"
+      - "README.md"
+      - "SPEC.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/pages.yml"
   pull_request:
-    paths: ["site/**", "ts/src/**", ".github/workflows/pages.yml"]
+    paths:
+      - "site/**"
+      - "ts/src/**"
+      # The docs page renders these files, so a docs change redeploys the site.
+      - "docs/**"
+      - "README.md"
+      - "SPEC.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +45,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
-      - name: Tests (digest parity with the paper, world port, SHA-256 shim)
+      - name: Tests (digest parity with the paper, world port, docs links, OpenRouter client)
         run: npm test
       - name: Build
         run: npm run build

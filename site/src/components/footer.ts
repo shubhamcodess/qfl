@@ -24,7 +24,7 @@ function labCard(): void {
   );
 }
 
-function themeSwitch(): void {
+export function themeSwitch(): void {
   const sw = $("#theme-switch");
   const root = document.documentElement;
   const sync = () => {

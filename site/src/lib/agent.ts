@@ -39,7 +39,7 @@ ${FINAL_RULE}${qfl ? DIGEST_NOTE : ""}`;
 }
 
 export type AgentEvent =
-  | { kind: "model"; text: string; script: string | null }
+  | { kind: "model"; text: string; script: string | null; model: string }
   | { kind: "run"; result: RunResult; view: string }
   | { kind: "final"; final: Final | null; turns: number }
   | { kind: "error"; message: string };
@@ -62,7 +62,7 @@ function parseFinal(text: string): Final | null {
 }
 
 export async function runAgent(opts: {
-  key: string; model: string; question: string; faultId: string; qfl: boolean; format: DigestFormat;
+  key: string; models: string[]; question: string; faultId: string; qfl: boolean; format: DigestFormat;
   onEvent: (e: AgentEvent) => void; signal?: AbortSignal;
 }): Promise<void> {
   const msgs: ChatMessage[] = [
@@ -71,10 +71,11 @@ export async function runAgent(opts: {
   ];
   try {
     for (let turn = 0; turn < 6; turn++) {
-      const out = await chat(opts.key, opts.model, msgs, opts.signal);
+      const reply = await chat(opts.key, opts.models, msgs, opts.signal);
+      const out = reply.text;
       msgs.push({ role: "assistant", content: out });
       const block = /```(?:javascript|js)?\n([\s\S]*?)```/.exec(out);
-      opts.onEvent({ kind: "model", text: out, script: block && turn < 4 ? block[1] : null });
+      opts.onEvent({ kind: "model", text: out, script: block && turn < 4 ? block[1] : null, model: reply.model });
       if (block && turn < 4) {
         const result = await runInSandbox({ code: block[1], faultId: opts.faultId, qfl: opts.qfl, format: opts.format, statePersists: false });
         const view = agentView(result);

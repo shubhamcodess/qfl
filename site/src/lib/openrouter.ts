@@ -27,7 +27,7 @@ const b64url = (buf: ArrayBuffer | Uint8Array) =>
 function callbackUrl(): string {
   const u = new URL(location.href);
   u.search = "";
-  u.hash = "demo";
+  u.hash = "playground";
   return u.toString();
 }
 
@@ -41,7 +41,7 @@ export async function connect(): Promise<void> {
     code_challenge: challenge,
     code_challenge_method: "S256",
     limit: String(KEY_LIMIT_USD),
-    key_label: "QFL site demo",
+    key_label: "qfl site demo",
   });
   location.assign(`https://openrouter.ai/auth?${q}`);
 }
@@ -72,41 +72,101 @@ export async function finishConnect(): Promise<"connected" | "none" | "failed"> 
   }
 }
 
-export interface ModelInfo { id: string; name: string; prompt: number; completion: number }
+/**
+ * The demo runs only on OpenRouter's free models, so a visitor's key is never
+ * charged. Free models have platform limits of 20 requests a minute and, on an
+ * account that has bought less than 10 credits, 50 a day. The page spaces its
+ * calls out and caps how many runs one visit can make, so a visitor's key
+ * stays well inside both.
+ */
+export const RUNS_PER_VISIT = 3;
+const MIN_GAP_MS = 3500; // at most about 17 calls a minute
+const RUNS = "qfl.openrouter.runs";
 
-/** Public model list; no key needed. Cheapest capable models first. */
-export async function listModels(): Promise<ModelInfo[]> {
-  const res = await fetch(`${API}/models`);
-  if (!res.ok) throw new Error(`OpenRouter returned ${res.status}`);
-  const { data } = (await res.json()) as { data: { id: string; name: string; pricing?: { prompt?: string; completion?: string } }[] };
-  return data
-    .map((m) => ({ id: m.id, name: m.name, prompt: Number(m.pricing?.prompt ?? NaN), completion: Number(m.pricing?.completion ?? NaN) }))
-    .filter((m) => Number.isFinite(m.prompt) && m.prompt >= 0);
+export function runsLeft(): number {
+  return Math.max(0, RUNS_PER_VISIT - Number(sessionStorage.getItem(RUNS) ?? 0));
+}
+export function useRun(): void {
+  sessionStorage.setItem(RUNS, String(RUNS_PER_VISIT - runsLeft() + 1));
 }
 
-/** Small open models first, as in the paper, then common low-cost ones. */
-export const PREFERRED = [
-  "qwen/qwen3-8b", "qwen/qwen3-14b", "google/gemma-3-12b-it", "meta-llama/llama-3.3-70b-instruct",
-  "mistralai/mistral-small-3.2-24b-instruct", "openai/gpt-4o-mini",
+/** Families that write good code in the paper's setting, best first. */
+const FREE_RANK = [
+  "qwen/qwen3-coder", "qwen/qwen3", "openai/gpt-oss", "meta-llama/llama-3.3-70b", "deepseek/deepseek",
+  "google/gemma-3", "mistralai/mistral-small", "meta-llama/llama", "google/gemma", "mistralai/",
 ];
+/** OpenRouter's own router, which falls back only to other free models. */
+export const FREE_ROUTER = "openrouter/free";
+
+interface RawModel { id: string; name: string; context_length?: number; pricing?: { prompt?: string; completion?: string } }
+
+/** The free models on OpenRouter right now, best suited first. The list is public; no key needed. */
+export async function freeModels(): Promise<{ id: string; name: string }[]> {
+  const res = await fetch(`${API}/models`);
+  if (!res.ok) throw new Error(`OpenRouter returned ${res.status}`);
+  const { data } = (await res.json()) as { data: RawModel[] };
+  const rank = (id: string) => {
+    const i = FREE_RANK.findIndex((p) => id.startsWith(p));
+    return i < 0 ? FREE_RANK.length : i;
+  };
+  return data
+    .filter((m) => m.id.endsWith(":free") && Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0)
+    .filter((m) => (m.context_length ?? 0) >= 8000)
+    .sort((a, b) => rank(a.id) - rank(b.id) || (b.context_length ?? 0) - (a.context_length ?? 0))
+    .map((m) => ({ id: m.id, name: m.name }));
+}
 
 export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
+export interface ChatReply { text: string; model: string }
 
-export async function chat(key: string, model: string, messages: ChatMessage[], signal?: AbortSignal): Promise<string> {
-  const res = await fetch(`${API}/chat/completions`, {
-    method: "POST",
-    signal,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": location.origin,
-      "X-Title": "QFL live demo",
-    },
-    body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 1200 }),
-  });
-  if (res.status === 401) throw new Error("OpenRouter did not accept this key. Connect again or paste another key.");
-  if (res.status === 402) throw new Error("This OpenRouter key has run out of credit.");
-  if (!res.ok) throw new Error(`OpenRouter returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  return body.choices?.[0]?.message?.content ?? "";
+let lastCall = 0;
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+});
+
+/**
+ * One chat call on free models. models is tried in order: OpenRouter moves to
+ * the next one when a model is rate-limited or unavailable. Calls are spaced
+ * out, and one 429 is retried after the wait OpenRouter asks for.
+ */
+export async function chat(key: string, models: string[], messages: ChatMessage[], signal?: AbortSignal): Promise<ChatReply> {
+  let list = [...new Set([...models.slice(0, 2), FREE_ROUTER])];
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastCall + MIN_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait, signal);
+    lastCall = Date.now();
+    const res = await fetch(`${API}/chat/completions`, {
+      method: "POST",
+      signal,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": location.origin,
+        "X-Title": "qfl live demo",
+      },
+      body: JSON.stringify({ model: list[0], models: list, messages, temperature: 0, max_tokens: 1200 }),
+    });
+    // If this account's API turns down the fallback list, ask for the first model alone.
+    if (res.status === 400 && attempt === 0 && list.length > 1) { list = [list[0]]; continue; }
+    if (res.status === 429 && attempt < 2) {
+      const reset = Number(res.headers.get("X-RateLimit-Reset"));
+      const ms = Number.isFinite(reset) && reset > Date.now() ? reset - Date.now() : 20_000;
+      if (ms <= 65_000) { await sleep(ms, signal); continue; }
+    }
+    if (res.status === 401) throw new Error("OpenRouter did not accept this key. Check it and paste it again.");
+    if (res.status === 402) throw new Error("OpenRouter says this account's balance is below zero, so even free models are paused. Add credit on openrouter.ai, or use another key.");
+    if (res.status === 429) throw new Error("OpenRouter's free models are at their limit for this key right now (20 calls a minute, and 50 a day on a new account). Try again later.");
+    const body = (await res.json().catch(() => null)) as null | {
+      model?: string;
+      choices?: { message?: { content?: string } }[];
+      error?: { message?: string };
+    };
+    if (res.status === 404 && /data policy|endpoints/i.test(body?.error?.message ?? "")) {
+      throw new Error("Your OpenRouter privacy settings block free models. Allow free model endpoints at openrouter.ai/settings/privacy, then run again.");
+    }
+    if (!res.ok || !body) throw new Error(`OpenRouter returned ${res.status}${body?.error?.message ? `: ${body.error.message.slice(0, 200)}` : ""}`);
+    if (body.error?.message) throw new Error(`OpenRouter: ${body.error.message.slice(0, 200)}`);
+    return { text: body.choices?.[0]?.message?.content ?? "", model: body.model ?? list[0] };
+  }
 }

@@ -1,6 +1,6 @@
-/** The live demo: a model of the visitor's choice, through their own OpenRouter key. */
+/** The live demo: a free OpenRouter model, through the visitor's own key. */
 import { runAgent, score, type AgentEvent } from "../lib/agent";
-import { connect, finishConnect, forgetKey, listModels, PREFERRED, saveKey, storedKey, type ModelInfo } from "../lib/openrouter";
+import { connect, finishConnect, forgetKey, freeModels, FREE_ROUTER, RUNS_PER_VISIT, runsLeft, saveKey, storedKey, useRun } from "../lib/openrouter";
 import { FAULT_MENU, TASKS, TRUTH } from "../lib/world";
 import { $, $$, codeHtml, digestHtml, h, toast } from "./util";
 
@@ -13,24 +13,28 @@ export async function initLive(): Promise<void> {
   const keyBox = $("#key-box");
   const keyOk = $("#key-ok");
   const runBtn = $<HTMLButtonElement>("#live-run");
-  const modelIn = $<HTMLInputElement>("#live-model");
+  const modelInfo = $("#model-info");
+  const budget = $("#live-budget");
   const taskSel = $<HTMLSelectElement>("#live-task");
   const faultSel = $<HTMLSelectElement>("#live-fault");
   const turns = $("#live-turns");
   const verdict = $("#live-verdict");
   const status = $("#live-status");
   const title = $("#live-title");
-  const price = $("#model-price");
   let qfl = true;
-  let models: ModelInfo[] = [];
+  let models: string[] = [];
   let abort: AbortController | null = null;
 
   const refreshKey = () => {
     const k = storedKey();
     keyBox.hidden = !!k;
     keyOk.hidden = !k;
-    runBtn.disabled = !k;
-    runBtn.textContent = k ? "Run the agent" : "Connect OpenRouter to run";
+    const left = runsLeft();
+    runBtn.disabled = !k || left === 0;
+    runBtn.textContent = !k ? "Paste a key to run" : left === 0 ? "No runs left in this visit" : "Run the agent";
+    budget.textContent = left === 0
+      ? "That was the last run for this visit, which keeps your key inside OpenRouter's free limits. Open the page in a new tab to run again."
+      : `${left} of ${RUNS_PER_VISIT} runs left in this visit. Each run makes up to six calls, spaced out to stay under OpenRouter's free limit of 20 a minute.`;
   };
 
   // Questions on invoices, so the fault menu (which targets list_invoices) applies.
@@ -60,44 +64,37 @@ export async function initLive(): Promise<void> {
   if (back === "failed") { toast("OpenRouter did not return a key. Try again or paste one."); openLiveTab(); }
   refreshKey();
 
-  const showPrice = () => {
-    const m = models.find((x) => x.id === modelIn.value.trim());
-    price.textContent = m
-      ? `${m.name}: $${(m.prompt * 1e6).toFixed(2)} in and $${(m.completion * 1e6).toFixed(2)} out per million tokens. A run is usually a few thousand tokens.`
-      : "";
-  };
-  modelIn.addEventListener("input", showPrice);
-  listModels().then((ms) => {
-    models = ms.sort((a, b) => a.prompt - b.prompt);
-    const dl = $("#model-list");
-    for (const m of models) dl.append(h("option", { value: m.id }, m.name));
-    modelIn.value = PREFERRED.find((id) => models.some((m) => m.id === id)) ?? models.find((m) => m.prompt > 0)?.id ?? "";
-    showPrice();
+  freeModels().then((ms) => {
+    models = ms.map((m) => m.id);
+    modelInfo.textContent = ms.length
+      ? `${ms[0].name}, picked from ${ms.length} free models on OpenRouter. If it is busy, OpenRouter moves to another free model.`
+      : "OpenRouter's free router picks a free model for each call.";
   }).catch(() => {
-    price.textContent = "Couldn't load OpenRouter's model list. Type a model id, such as qwen/qwen3-8b.";
+    modelInfo.textContent = "Couldn't load OpenRouter's model list, so OpenRouter's free router will pick a free model.";
   });
 
   runBtn.addEventListener("click", async () => {
     const key = storedKey();
     if (!key) return;
     if (abort) { abort.abort(); return; }
-    const model = modelIn.value.trim();
-    if (!model) { toast("Pick a model first"); return; }
+    if (runsLeft() === 0) return;
+    const use = models.length ? models : [FREE_ROUTER];
     const task = taskSel.value;
     const faultId = faultSel.value;
     abort = new AbortController();
     runBtn.textContent = "Stop";
     status.textContent = "running";
-    title.textContent = `${model} · ${qfl ? "qfl attributed digest" : "plain code mode"} · ${FAULT_MENU.find((f) => f.id === faultId)?.label}`;
+    useRun();
+    title.textContent = `Free model · ${qfl ? "qfl attributed digest" : "plain code mode"} · ${FAULT_MENU.find((f) => f.id === faultId)?.label}`;
     turns.innerHTML = "";
     verdict.hidden = true;
     turns.append(h("li", { class: "turn model" }, h("p", { class: "who" }, "Question"), h("div", { class: "bubble" }, TASKS[task])));
     const add = (el: HTMLElement) => { turns.append(el); turns.scrollTo({ top: turns.scrollHeight, behavior: "smooth" }); };
     await runAgent({
-      key, model, question: TASKS[task], faultId, qfl, format: "attributed", signal: abort.signal,
+      key, models: use, question: TASKS[task], faultId, qfl, format: "attributed", signal: abort.signal,
       onEvent: (e: AgentEvent) => {
         if (e.kind === "model") {
-          const li = h("li", { class: "turn model" }, h("p", { class: "who" }, model));
+          const li = h("li", { class: "turn model" }, h("p", { class: "who" }, e.model.replace(/:free$/, "")));
           e.text.split(/```(?:javascript|js)?\n?([\s\S]*?)```/).forEach((p, i) => {
             if (i % 2) li.append(h("pre", { class: "code", html: codeHtml(p.trimEnd()) }));
             else if (p.trim()) li.append(h("div", { class: "bubble" }, p.trim()));

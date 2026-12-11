@@ -14,5 +14,10 @@ export default defineConfig({
   },
   server: { fs: { allow: [here("..")] } },
   worker: { format: "es" },
-  build: { target: "es2022", assetsInlineLimit: 0 },
+  build: {
+    target: "es2022",
+    assetsInlineLimit: 0,
+    // Two pages: the paper at / and the docs at /docs/.
+    rollupOptions: { input: { main: here("./index.html"), docs: here("./docs/index.html") } },
+  },
 });

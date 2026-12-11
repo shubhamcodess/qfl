@@ -50,6 +50,11 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 - Reframed the project documentation around runtime integrity signals for tool-calling agents.
 - Added practical getting-started, integration, and architecture guides.
 - Redesigned the README and workflow illustration for a product-quality first impression.
+- New QFL logo (light and dark) and a hero illustration of a quiet fault: a script that skips a page and reads a renamed field still exits 0, and the attributed digest shows which line is the script's and which is the tool's.
+- Rewrote the README around what QFL does, how to add it to a code-mode runtime or an MCP server, and the paper's results, with links to every document.
+- Added `docs/BENCHMARKS.md`, collecting every result in one place: the paper's tables, the conformance and corpus suites, the real-API and MCP-Atlas evaluations, injection safety, and overhead per call and digest size.
+- Added `docs/GUIDE.md`, a guide to using `@qfl/core` as a library, with recipes and an API reference.
+- Added `npm run bench` (`ts/eval/benchmark.ts`), which measures detection by fault type, overhead per call and digest size, and writes `ts/eval/benchmark-results.json`.
 
 ## [0.1.0] — 2026-12-10
 

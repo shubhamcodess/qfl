@@ -8,11 +8,11 @@ qfl is an observation layer for structured tool results. It works with synchrono
   declared schema                 guarded tool handler                       agent context
 ┌─────────────────┐          ┌─────────────────────────┐               ┌──────────────────┐
 │ ID, fields,     │  config  │ invoke original handler │   unchanged   │ original result  │
-│ filters,        ├─────────►│ observe returned object  ├──────────────►│ remains available│
-│ envelope        │          │ accumulate group state   │               └──────────────────┘
+│ filters,        ├─────────►│ observe returned object ├──────────────►│ remains available│
+│ envelope        │          │ accumulate group state  │               └──────────────────┘
 └─────────────────┘          └───────────┬─────────────┘
-                                          │ at run end
-                                          ▼
+                                         │ at run end
+                                         ▼
                                   ┌──────────────────┐
                                   │ renderDigest()   │
                                   │ safe text only   │
@@ -53,7 +53,8 @@ The digest is intended to be appended to an agent's context. Therefore, raw outp
 
 qfl's renderer uses these rules:
 
-- Only field names from the **caller-provided schema** can appear verbatim.
+- Only names the **caller chose** can appear verbatim: tool names, filter names and field names from a schema the caller wrote.
+- Field names in a schema built from a server's `outputSchema` were written by the server, so they become opaque tokens unless the caller vouches for them with `trustNames` (SPEC §2.2).
 - Tool-supplied names and values become `<opaque #hash, N chars>`.
 - Filter values in the call label are chosen by the script, which often copies them from an earlier tool's output. They are shown only when they are numbers, booleans, null, short identifier-like strings, or values the schema lists in `filterValues`; anything else becomes an opaque token (SPEC §2.1).
 - Aggregate counts, declared IDs, integer page numbers, and schema labels remain readable.
@@ -82,7 +83,7 @@ async function runAgent(handlers) {
 
 If a digest is rendered while calls are still running (for example when a script times out), it says how many had not finished. `reset()` clears a guard's state when a fresh fork is not convenient.
 
-For MCP servers, `guardMcpTools` keeps one guard per session automatically (see the [Integration guide](INTEGRATION.md)).
+For MCP servers, `guardMcpTools` keeps one guard per session automatically (see the [Integration guide](INTEGRATION.md) and the [library guide](GUIDE.md#7-recipe-an-mcp-server)).
 
 ## Boundaries and non-goals
 

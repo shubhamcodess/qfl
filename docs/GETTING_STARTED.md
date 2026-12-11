@@ -163,6 +163,8 @@ qfl check --schema schema.json --calls calls.json --json
 
 ## Next steps
 
+- Read the [library guide](GUIDE.md) for every option, recipes for a code-mode runtime and an MCP server, and the API reference.
 - Follow [Integration guide](INTEGRATION.md) for library, MCP-style, and replay patterns.
+- See [Benchmarks](BENCHMARKS.md) for what QFL catches and what it costs per call.
 - Read [Architecture](ARCHITECTURE.md) to understand state boundaries and safety properties.
 - Treat [SPEC.md](../SPEC.md) as the canonical output contract when building compatible tooling.

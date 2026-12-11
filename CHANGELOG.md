@@ -10,6 +10,7 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 - The npm package is now named `@shubhamcodess/qfl`: install it with `npm install @shubhamcodess/qfl` and import from `"@shubhamcodess/qfl"` and `"@shubhamcodess/qfl/mcp"`. npm refused the unscoped `qfl` from 1.0.1 as too similar to existing packages, so 1.0.1 was never published to npm. The unscoped `qfl` and the `@qfl` scope on npm don't belong to this project. The code is the same as in 1.0.0, and the command-line tool is still `qfl`.
 - The release tarball keeps the name `qfl-X.Y.Z.tgz`.
+- The docs run the command-line tool as `npx qfl` and warn against a bare `npx qfl` outside a project that has the package installed, which would fetch the unrelated `qfl` package.
 
 ## [1.0.1] — 2026-12-11
 

@@ -143,13 +143,15 @@ The CLI accepts a schema JSON document and an ordered list of recorded calls.
 Run it:
 
 ```bash
-qfl check --schema schema.json --calls calls.json
+npx qfl check --schema schema.json --calls calls.json
 ```
+
+The `qfl` command comes with `@shubhamcodess/qfl`. In a project that has it installed, run it as `npx qfl`; to run it without installing, use `npx @shubhamcodess/qfl`. Don't run a bare `npx qfl` outside such a project, because npm would fetch the unrelated `qfl` package instead.
 
 Add `--json` when a program needs a JSON envelope around the digest:
 
 ```bash
-qfl check --schema schema.json --calls calls.json --json
+npx qfl check --schema schema.json --calls calls.json --json
 ```
 
 ## Next steps

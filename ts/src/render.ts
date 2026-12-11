@@ -89,12 +89,12 @@ function renderGroup(name: string, label: string, st: GroupStats): Rendered {
     }
   }
   if (st.dups) issues.push(`${st.dups} rows repeated an id already seen`);
-  for (const [f, n] of st.missing) issues.push(`declared field '${f}' absent from ${n} rows`);
-  for (const [f, n] of st.nulls) issues.push(`declared field '${f}' is null in ${n} rows`);
-  for (const [f, n] of st.badtype) issues.push(`declared field '${f}' has the wrong type in ${n} rows`);
+  for (const [f, n] of st.missing) issues.push(`declared field ${fieldName(st, f)} absent from ${n} rows`);
+  for (const [f, n] of st.nulls) issues.push(`declared field ${fieldName(st, f)} is null in ${n} rows`);
+  for (const [f, n] of st.badtype) issues.push(`declared field ${fieldName(st, f)} has the wrong type in ${n} rows`);
   for (const [f, vals] of st.enum) {
     const shown = [...vals].sort().slice(0, 3).map(opaque).join(", ");
-    issues.push(`field '${f}' has ${vals.size} undeclared value(s): ${shown}`);
+    issues.push(`field ${fieldName(st, f)} has ${vals.size} undeclared value(s): ${shown}`);
   }
   if (st.extra.size) {
     const shown = [...st.extra].sort().slice(0, 3).map(opaque).join(", ");
@@ -173,25 +173,25 @@ function renderAttributedGroup(name: string, label: string, st: GroupStats): Ren
           `but declared total_count=${total}. The listing is incomplete.`);
       }
     } else if (st.dups) {
-      T(`page(s) ${at(loc.dup)} repeated ${st.dups} id(s) already seen. Count each '${st.idField ?? "id"}' once.`);
+      T(`page(s) ${at(loc.dup)} repeated ${st.dups} id(s) already seen. Count each ${fieldName(st, st.idField ?? "id")} once.`);
     }
   }
   if (total !== undefined && uniq > total) T(`${uniq} distinct rows received but only ${total} declared.`);
   for (const [f, n] of st.missing) {
-    T(`declared field '${f}' absent from ${n} rows on page(s) ${at(loc.missing.get(f))}. ` +
+    T(`declared field ${fieldName(st, f)} absent from ${n} rows on page(s) ${at(loc.missing.get(f))}. ` +
       "Print the keys of one such row to see what replaced it.");
   }
   for (const [f, n] of st.nulls) {
-    T(`declared field '${f}' is null in ${n} rows on page(s) ${at(loc.nulls.get(f))}. ` +
+    T(`declared field ${fieldName(st, f)} is null in ${n} rows on page(s) ${at(loc.nulls.get(f))}. ` +
       "Those values are unknown, not zero.");
   }
   for (const [f, n] of st.badtype) {
-    T(`declared field '${f}' has the wrong type in ${n} rows on page(s) ${at(loc.badtype.get(f))}.`);
+    T(`declared field ${fieldName(st, f)} has the wrong type in ${n} rows on page(s) ${at(loc.badtype.get(f))}.`);
   }
   for (const [f, vals] of st.enum) {
     const shown = [...vals].sort().slice(0, 3).map(opaque).join(", ");
-    T(`field '${f}' has ${vals.size} undeclared value(s) ${shown} on page(s) ${at(loc.enum.get(f))}. ` +
-      `Print '${f}' for those rows and check whether other fields on them use a different unit or meaning.`);
+    T(`field ${fieldName(st, f)} has ${vals.size} undeclared value(s) ${shown} on page(s) ${at(loc.enum.get(f))}. ` +
+      `Print ${fieldName(st, f)} for those rows and check whether other fields on them use a different unit or meaning.`);
   }
   if (st.extra.size) {
     const shown = [...st.extra].sort().slice(0, 3).map(opaque).join(", ");
@@ -216,6 +216,15 @@ function renderAttributedGroup(name: string, label: string, st: GroupStats): Ren
 
 function pageList(pages: Iterable<unknown>): string {
   return [...pages].sort(cmp).map(pyPage).join(", ");
+}
+
+/**
+ * A declared field name. Names the client wrote are shown in quotes; names
+ * that came from outside the client (SPEC.md §2.1) are shown as opaque tokens.
+ */
+function fieldName(st: GroupStats, f: string): string {
+  const shown = typeof st.nameShown === "function" ? st.nameShown(f) : true;
+  return shown ? `'${f}'` : opaque(f);
 }
 
 /** Notes qfl wrote are shown as written; anything else is treated as untrusted. */

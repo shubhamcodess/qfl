@@ -13,6 +13,6 @@ export {
 export { guardMcpTools, mcpResultAdapter, type McpGuardOptions, type GuardedMcpTools } from "./mcp.js";
 export { pyStr, pyRepr } from "./pythonStr.js";
 export {
-  fromJsonSchema, schemasFromMcpTools,
+  fromJsonSchema, schemasFromMcpTools, MAX_FIELDS,
   type FromJsonSchemaOptions, type McpToolDefinition,
 } from "./jsonschema.js";

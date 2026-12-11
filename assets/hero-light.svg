@@ -45,23 +45,14 @@
 <text x="970" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1f2328">QFL observes every response</text>
 <rect x="940" y="64" width="300" height="300" rx="12" fill="#f6f8fa" stroke="#0d9488" stroke-width="1.5"/>
 <g transform="translate(960 84) scale(0.6875)">
-  <rect width="64" height="64" rx="15" fill="#0b1220"/>
-  <rect x="0.5" y="0.5" width="63" height="63" rx="14.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
-  <rect x="13" y="15" width="38" height="7" rx="3.5" fill="#2dd4bf"/>
-  <rect x="13.75" y="28.75" width="25.5" height="6.5" rx="3.25" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3.2 2.6"/>
-  <circle cx="48" cy="32" r="5" fill="#fbbf24"/>
-  <rect x="47" y="29.2" width="2" height="3.6" rx="1" fill="#0b1220"/>
-  <circle cx="48" cy="34.6" r="1.05" fill="#0b1220"/>
-  <rect x="13" y="42" width="30" height="7" rx="3.5" fill="#2dd4bf"/>
+  <rect width="64" height="64" rx="14" fill="#0b1220"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <g transform="translate(4.16 4.16) scale(0.87)"><path d="M9 37 L22.5 50.5 L30.5 41.3" fill="none" stroke="#2dd4bf" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M43 26.9 L55 13.1" fill="none" stroke="#2dd4bf" stroke-width="8.5" stroke-linecap="round"/>
+<circle cx="36.75" cy="34.1" r="4.4" fill="#fbbf24"/></g>
 </g>
-<g transform="translate(1016 88) scale(0.44)" fill="none" stroke="#1f2328" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="22" cy="44" r="15.5"/>
-  <path d="M37.5 30 V76"/>
-  <path d="M60 60 V25 A12 12 0 0 1 72 13 H75"/>
-  <path d="M51 32 H70"/>
-  <path d="M88 12 V50 A10 10 0 0 0 98 60"/>
-</g>
-<text x="1066" y="112" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="12.5" fill="#59636e">wraps the tool handlers</text>
+<path d="M1029.75 118.52L1029.75 99.08L1025.92 99.08L1025.92 100.97L1025.89 100.97C1025.03 99.52 1023.56 98.78 1021.77 98.78C1018.2 98.78 1015.77 101.75 1015.77 106.03C1015.77 110.39 1018.16 113.3 1021.8 113.3C1023.62 113.3 1025.03 112.48 1025.84 110.92L1025.88 110.92L1025.88 118.52ZM1022.8 110.12C1020.91 110.12 1019.69 108.64 1019.69 106.03C1019.69 103.42 1020.91 101.92 1022.8 101.92C1024.75 101.92 1026.06 103.55 1026.06 106.03C1026.06 108.52 1024.75 110.12 1022.8 110.12ZM1039.94 99.08L1037.09 99.08L1037.09 97.94C1037.09 96.83 1037.51 96.41 1038.62 96.41L1039.94 96.41L1039.94 93.36L1037.74 93.36C1034.73 93.36 1033.21 94.67 1033.21 97.27L1033.21 99.08L1030.69 99.08L1030.69 102.12L1033.21 102.12L1033.21 113L1037.09 113L1037.09 102.12L1039.94 102.12ZM1045.19 93.36L1041.3 93.36L1041.3 113L1045.19 113Z" fill="#1f2328"/>
+<text x="1056" y="112" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="12.5" fill="#59636e">wraps the tool handlers</text>
 <circle cx="966" cy="156" r="3" fill="#0d9488"/>
 <text x="980" y="160" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="13.5" fill="#1f2328">Checks rows, pages and totals</text>
 <text x="980" y="179" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" font-size="13.5" fill="#1f2328">against the schema you declared</text>

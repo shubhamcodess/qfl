@@ -4,6 +4,14 @@ All notable changes to qfl are documented here. This project follows [Semantic V
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-12-11
+
+### Changed
+
+- The npm package is now named `qfl`: install it with `npm install qfl` and import from `"qfl"` and `"qfl/mcp"`. Version 1.0.0 was named `@qfl/core`, but it was never published to npm, and the `@qfl` scope on npm belongs to someone else, so don't install anything under it. The code is the same as in 1.0.0.
+- The release tarball is now `qfl-X.Y.Z.tgz` (it was `qfl-core-X.Y.Z.tgz`).
+- The README, getting-started guide and library guide install from npm.
+
 ## [1.0.0] — 2026-12-11
 
 The first release. QFL implements the injection-safe execution digest from the paper [*The Blind Script: Quiet Tool Faults in Code-Mode Agents and an Injection-Safe Execution Digest*](https://github.com/shubhamcodess/codemode-quiet-faults) and is ready for real code-mode runtimes and MCP servers. Install it from the GitHub release; it is not on npm yet.
@@ -85,5 +93,6 @@ Development version. It was never tagged or published.
 - MCP-style handler adapter and `qfl check` replay CLI.
 - Golden format fixtures, paper corpus checks, and seeded-fault evaluation suites.
 
-[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/shubhamcodess/qfl/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.1
 [1.0.0]: https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0

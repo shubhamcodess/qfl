@@ -1,6 +1,6 @@
 name: Release
 
-# Builds @qfl/core from a version tag and publishes a GitHub release with the
+# Builds qfl from a version tag and publishes a GitHub release with the
 # npm tarball, its SHA-256 checksum and a signed build provenance attestation.
 # Release notes come from that version's section of CHANGELOG.md.
 #
@@ -51,7 +51,7 @@ jobs:
         run: |
           mkdir -p ../out/assets
           npm pack --pack-destination ../out/assets
-          tarball="qfl-core-${VERSION}.tgz"
+          tarball="qfl-${VERSION}.tgz"
           test -f "../out/assets/${tarball}"
           tar -tzf "../out/assets/${tarball}"
       - name: Checksums
@@ -76,7 +76,7 @@ jobs:
             echo "## Install"
             echo
             echo '```bash'
-            echo "npm install ${base}/qfl-core-${VERSION}.tgz"
+            echo "npm install ${base}/qfl-${VERSION}.tgz"
             echo '```'
             echo
             echo "## Verify"
@@ -85,7 +85,7 @@ jobs:
             echo
             echo '```bash'
             echo "sha256sum -c SHA256SUMS"
-            echo "gh attestation verify qfl-core-${VERSION}.tgz --repo ${GITHUB_REPOSITORY}"
+            echo "gh attestation verify qfl-${VERSION}.tgz --repo ${GITHUB_REPOSITORY}"
             echo '```'
             echo
             cat out/changelog-section.md
@@ -116,14 +116,14 @@ jobs:
         id: attest
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: out/assets/qfl-core-*.tgz
+          subject-path: out/assets/qfl-*.tgz
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          cp "$BUNDLE" "out/assets/qfl-core-${version}.tgz.sigstore.json"
+          cp "$BUNDLE" "out/assets/qfl-${version}.tgz.sigstore.json"
           prerelease=""
           case "$version" in *-*) prerelease="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" out/assets/* \

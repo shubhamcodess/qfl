@@ -6,7 +6,7 @@ This guide takes you from an ordinary paginated tool handler to an execution dig
 
 - Node.js 20 or newer
 - An ESM TypeScript or JavaScript project
-- Tool handlers that return JSON-like objects synchronously
+- Tool handlers that return JSON-like objects, synchronously or as a Promise
 
 Install the package:
 
@@ -48,16 +48,16 @@ qfl must wrap the exact handlers the agent will call:
 
 ```ts
 const tools = guard.wrap({
-  list_invoices: ({ customer_id, status, page = 1 } = {}) =>
+  list_invoices: async ({ customer_id, status, page = 1 } = {}) =>
     billingClient.invoices.list({ customer_id, status, page }),
 });
 
 // Use `tools.list_invoices`, not `billingClient.invoices.list`, in the agent runtime.
-const pageOne = tools.list_invoices({ customer_id: "cus_123", status: "open", page: 1 });
-const pageTwo = tools.list_invoices({ customer_id: "cus_123", status: "open", page: 2 });
+const pageOne = await tools.list_invoices({ customer_id: "cus_123", status: "open", page: 1 });
+const pageTwo = await tools.list_invoices({ customer_id: "cus_123", status: "open", page: 2 });
 ```
 
-The wrapper returns exactly what the original handler returned. If qfl cannot inspect a response, it records a safe note instead of interrupting the handler path.
+The wrapper returns what the original handler returned (a Promise result settles with the same value), and passes every argument through unchanged. A call that throws or rejects is counted and re-raised. If qfl cannot inspect a response, it records a safe note instead of interrupting the handler path.
 
 ## Render once, after the execution
 
@@ -66,6 +66,7 @@ After the agent has performed the related calls, render the digest and append it
 ```ts
 import { renderDigest } from "@qfl/core";
 
+await guard.settled(); // wait for calls still in flight
 const digest = renderDigest(guard.stats);
 agentContext.append(digest);
 ```
@@ -85,10 +86,10 @@ const guard = new DigestGuard({
 });
 ```
 
-Start a fresh collection before an unrelated agent task:
+Use a fresh guard for each agent run, and never share one between users:
 
 ```ts
-guard.reset();
+const runGuard = guard.fork(); // same schemas, empty state
 ```
 
 ## Run a recording through the CLI

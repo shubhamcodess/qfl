@@ -2,7 +2,8 @@
 /**
  * CLI: qfl check --schema schema.json --calls calls.json
  *
- * calls.json is a list of {tool, args: [...], response} entries, which keeps the
+ * calls.json is a list of {tool, args, response} entries (or {tool, args, error: true}
+ * for a call that failed), which keeps the
  * CLI usable from any language without embedding a script runtime.
  */
 import { readFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { DigestGuard, type ToolFn } from "./guard.js";
 import { renderDigest } from "./render.js";
 import { ToolSchema, type SchemaDict } from "./schema.js";
 
-interface Call { tool: string; args?: Record<string, unknown>; response: unknown }
+interface Call { tool: string; args?: Record<string, unknown>; response?: unknown; error?: boolean }
 
 function usage(): never {
   console.error("usage: qfl check --schema schema.json --calls calls.json [--json]");
@@ -39,10 +40,22 @@ function main(argv: string[]): number {
     queues.get(c.tool)!.push(c);
   }
   const handlers: Record<string, ToolFn> = {};
-  for (const [tool, q] of queues) handlers[tool] = () => q.shift()!.response;
+  for (const [tool, q] of queues) {
+    handlers[tool] = () => {
+      const c = q.shift()!;
+      if (c.error) throw new Error("recorded failure");
+      return c.response;
+    };
+  }
 
   const wrapped = guard.wrap(handlers);
-  for (const c of calls) wrapped[c.tool](c.args ?? {});
+  for (const c of calls) {
+    try {
+      wrapped[c.tool](c.args ?? {});
+    } catch {
+      /* a recorded failure: the guard has counted it */
+    }
+  }
 
   const digest = renderDigest(guard.stats);
   console.log(asJson ? JSON.stringify({ digest, error: null }, null, 2) : digest);

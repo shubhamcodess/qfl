@@ -21,10 +21,10 @@ GitHub Actions runs the suite on Node.js 20, 22, and 24 and uploads those files 
 
 ## 1. Format conformance
 
-**Source:** `ts/test/conformance.test.ts`
+**Source:** `ts/test/conformance.test.ts` (runtime behaviour: `ts/test/runtime.test.ts`)
 **Data:** `spec/fixtures.json`
 
-Eleven golden cases pin the execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, and filter labels.
+Thirteen golden cases pin the execution-digest format byte-for-byte. They cover a clean run plus row-count mismatch, unfinished pagination, duplicate IDs, missing fields, null fields, wrong types, enum violations, undeclared item fields, undeclared envelope fields, filter labels, a failed call, and a guard note.
 
 This suite protects output compatibility. A behavior or wording change is not complete until its expected fixture and [SPEC.md](../SPEC.md) change together.
 

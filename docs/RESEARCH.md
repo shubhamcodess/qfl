@@ -39,7 +39,6 @@ These results motivate the mechanism; they are not claims about frontier models 
 
 - The paper uses four local models in the 3.2B–8.0B range, synthetic tasks, and injected faults.
 - qfl detects response inconsistency against a declaration; it does not know whether a schema-compliant value is true.
-- The library's current runtime wrapper is synchronous.
 - An injection-safe digest is a defense-in-depth measure, not a replacement for safe tool design and authorization.
 
 Read [Evaluation methodology](EVALS.md) for the reproducible package-level checks, or see [CITATION.cff](../CITATION.cff) for citation metadata.

@@ -107,6 +107,14 @@ const { schemas, skipped } = schemasFromMcpTools(toolDefinitions, {
 
 Required properties become required fields, properties that allow `null` become `nullable`, and a `nextCursor`-style property makes the tool cursor-paged. See [SPEC §1.3](../SPEC.md) for the exact mapping.
 
+The field names in an `outputSchema` are written by the tool server, so the digest shows them as opaque tokens by default. Otherwise a server could declare a required field named with an instruction, leave it out of every row, and have that text printed in the digest. Pass `trustNames` per tool for names you are happy to show: `true` when you wrote that schema yourself, or a list of names. A name you pass as `id` is always shown.
+
+```ts
+const { schemas } = schemasFromMcpTools(toolDefinitions, {
+  list_issues: { filters: ["project", "state"], trustNames: ["id", "state", "points"] },
+});
+```
+
 ## Other response shapes
 
 The default envelope is `{ items, page, has_more, total_count }`. For any other shape, say where each part is:

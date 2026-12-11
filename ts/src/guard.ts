@@ -35,6 +35,11 @@ export interface GroupStats {
   pending: number;
   /** The schema's id field, for messages that name it. */
   idField: string;
+  /**
+   * How the digest may show a declared name: true when the schema's names are
+   * the client's own (or the name is in `shownNames`), else it is shown opaque.
+   */
+  nameShown: (name: string) => boolean;
   /** Cursor-paged tools: next cursor returned by the tool -> the page number it leads to. */
   cursorPages: Map<unknown, number>;
   /** Pages on which each anomaly was seen, for the attributed digest (SPEC.md §3.2). */
@@ -137,6 +142,13 @@ export function labelValue(schema: ToolSchema, filter: string, v: unknown): stri
   if (Array.isArray(allowed) && allowed.some((a) => a === v)) return pyRepr(v);
   if (typeof v === "string" && SAFE_LABEL.test(v)) return pyRepr(v);
   return opaque(v);
+}
+
+/** Which declared names the digest may print verbatim (SPEC.md §2.1). */
+function nameRule(schema: ToolSchema): (name: string) => boolean {
+  if (!schema.untrustedNames) return () => true;
+  const shown = schema.shownNames;
+  return (n) => shown.has(n);
 }
 
 function asArgs(v: unknown): ToolArgs {
@@ -286,6 +298,7 @@ export class DigestGuard {
         missing: new Map(), nulls: new Map(), badtype: new Map(),
         enum: new Map(), extra: new Set(), envelope: new Map(), notes: new Set(),
         errors: new Map(), pending: 0, loc: emptyLocations(), idField: this.schemaFor(name).id,
+        nameShown: nameRule(this.schemaFor(name)),
         cursorPages: new Map(),
       };
       this.stats.set(key, st);

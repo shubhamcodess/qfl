@@ -19,7 +19,17 @@ export interface FromJsonSchemaOptions {
   cursorArg?: string;
   /** Request argument that carries the page number. Default `page`. */
   pageArg?: string;
+  /**
+   * Field names in an output schema are written by the tool server, so by
+   * default the digest shows them as opaque tokens (SPEC.md §2.1). Pass `true`
+   * if you wrote the schema yourself, or a list of names to show verbatim.
+   * A name passed as `id` is always shown.
+   */
+  trustNames?: boolean | string[];
 }
+
+/** At most this many row fields are read; the rest count as undeclared. */
+export const MAX_FIELDS = 200;
 
 const ITEMS_NAMES = ["items", "results", "data", "records", "rows", "entries", "list"];
 const TOTAL_NAMES = ["total_count", "totalCount", "total", "count", "total_results", "totalResults"];
@@ -93,8 +103,10 @@ function fieldType(types: Set<string>): FieldType {
 
 function properties(node: Json, root: Json): Record<string, Json> {
   const out: Record<string, Json> = Object.create(null);
+  const seen = new Set<Json>();
   const merge = (n: Json | undefined) => {
-    if (!n) return;
+    if (!n || seen.has(n)) return;
+    seen.add(n);
     if (isObj(n.properties)) {
       for (const [k, v] of Object.entries(n.properties)) {
         const r = deref(v, root);
@@ -109,8 +121,10 @@ function properties(node: Json, root: Json): Record<string, Json> {
 
 function required(node: Json, root: Json): Set<string> {
   const out = new Set<string>();
+  const seen = new Set<Json>();
   const merge = (n: Json | undefined) => {
-    if (!n) return;
+    if (!n || seen.has(n)) return;
+    seen.add(n);
     if (Array.isArray(n.required)) for (const r of n.required) if (typeof r === "string") out.add(r);
     if (Array.isArray(n.allOf)) for (const a of n.allOf) merge(deref(a, root));
   };
@@ -168,7 +182,7 @@ export function fromJsonSchema(schema: unknown, opts: FromJsonSchemaOptions = {}
   const rowProps = properties(rows, root);
   const req = required(rows, root);
   const fields: Record<string, FieldSpec> = Object.create(null);
-  for (const [name, node] of Object.entries(rowProps)) {
+  for (const [name, node] of Object.entries(rowProps).slice(0, MAX_FIELDS)) {
     const { types, nullable } = typesOf(node, root);
     const spec: FieldSpec = { type: fieldType(types) };
     if (Array.isArray(node.enum)) {
@@ -182,10 +196,16 @@ export function fromJsonSchema(schema: unknown, opts: FromJsonSchemaOptions = {}
 
   const id =
     opts.id ??
-    (rowProps.id ? "id" : Object.keys(rowProps).find((k) => req.has(k) && ["str", "int"].includes(fields[k].type!))) ??
+    (fields.id ? "id" : Object.keys(fields).find((k) => req.has(k) && ["str", "int"].includes(fields[k].type!))) ??
     "id";
 
   const out: SchemaDict = { id, fields, response };
+  if (opts.trustNames !== true) {
+    out.untrustedNames = true;
+    const shown = Array.isArray(opts.trustNames) ? opts.trustNames.filter((n) => typeof n === "string") : [];
+    if (opts.id) shown.push(opts.id);
+    if (shown.length) out.shownNames = [...new Set(shown)];
+  }
   if (envelope) out.envelope = envelope;
   if (opts.filters) out.filters = opts.filters;
   if (opts.filterValues) out.filterValues = opts.filterValues;

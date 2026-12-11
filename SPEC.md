@@ -6,7 +6,7 @@ The execution digest is a short, runtime-produced report describing tool respons
 
 This specification is language-agnostic. The TypeScript implementation is in `ts/`; `spec/fixtures.json` pins the plain digest (§3.1) byte-for-byte and `spec/fixtures-attributed.json` pins the attributed digest (§3.2).
 
-**Versions.** v0.1 defined the plain digest. v0.2 adds the attributed digest as an opt-in second format; the plain digest is still the default and its output for v0.1 inputs is unchanged, apart from the safety changes in §2.1. For integration context, read the [README](README.md) and [architecture guide](docs/ARCHITECTURE.md).
+**Versions.** v0.1 defined the plain digest. v0.2 adds the attributed digest as an opt-in second format; the plain digest is still the default and its output for v0.1 inputs is unchanged, apart from the safety changes in §2.1 and §2.2. For integration context, read the [README](README.md) and [architecture guide](docs/ARCHITECTURE.md).
 
 ## 1. Inputs and declarations
 
@@ -22,6 +22,8 @@ For each tool name, a declaration:
 | `filterValues` | optional `{filter: [values]}`: values safe to show verbatim in the label (§2.1) |
 | `response` | optional: where the response keeps `items`, `total`, `hasMore` and `nextCursor` (keys or dotted paths; defaults `items`, `total_count`, `has_more`, none). `items: ""` means the response itself is the list of rows |
 | `request` | optional: the request arguments that select a page, `page` (default `page`) and `cursor` (none) |
+| `untrustedNames` | optional bool: the field names and the `id` name were written by someone other than the client (a tool server). The digest then shows them as opaque tokens, except names in `shownNames` (§2.2) |
+| `shownNames` | optional list of field names that may be shown verbatim even when `untrustedNames` is set |
 | `envelope` | top-level response keys that are expected. Default: `items, page, has_more, total_count`; with `response`, the first segment of each `response` path plus `page` |
 
 Type rules: `num` is any JSON number (booleans excluded); `int` is an integer
@@ -79,6 +81,12 @@ tool's `outputSchema` (`fromJsonSchema`, `schemasFromMcpTools`). Local `$ref`s
   `next` (which makes the tool cursor-paged, with request argument `cursor`
   unless the caller names another).
 - **envelope:** every top-level property.
+- **Names are untrusted.** The property names come from the server, so the schema
+  is marked `untrustedNames` (§2.2). The caller can vouch for names: `trustNames: true`
+  shows all of them (for a schema the caller wrote), and a list shows only those
+  names. A name the caller passes as `id` is always shown.
+- **Limits:** at most 200 row fields (`MAX_FIELDS`) are read; further properties
+  are ignored. `allOf` and `$ref` cycles are followed once and never loop.
 
 ## 2. Accumulated state
 
@@ -117,7 +125,24 @@ Page numbers in anomaly lines follow the same idea: a page that is an integer,
 or a string of up to nine digits, is printed as a number; anything else is
 printed as `opaque(page)`. Pages sort numerically, then other keys after them.
 
-### 2.2 Notes
+### 2.2 Field names
+
+Field names normally come from a schema the client wrote, so they are printed
+verbatim as `'{f}'`. When the schema is marked `untrustedNames` (§1.1), a tool
+server wrote the names, and a server could name a required field with an
+instruction and leave it out of every row to get that text into the digest. So
+`name(f)` is:
+
+1. `'{f}'` when the schema is not marked `untrustedNames`;
+2. `'{f}'` when `f` is in `shownNames`;
+3. otherwise `opaque(f)` (§4).
+
+Every field name in §3 is printed as `name(f)`, including the id field in the
+attributed duplicate line. Tool names in the digest are the keys of the handler
+map the client passes to the guard, and filter names are the schema's `filters`;
+both are chosen by the client.
+
+### 2.3 Notes
 
 A guard error (non-object response, non-object item, uninspectable result) is
 recorded as a note and never raised. Notes are drawn from a fixed set written by
@@ -157,6 +182,9 @@ Tool-supplied text is never shown here; it appears as <opaque #hash, N chars>.
   11. if any call is pending: `{n} call(s) had not finished when this digest was made`
   12. per note: `guard note: {note}`
 - **Footer:** `{n} anomaly line(s).` if any issue, else `No anomalies detected.`
+
+In this section and §3.2, `'{f}'` stands for `name(f)` (§2.2): verbatim with quotes,
+or an opaque token when the schema's names are untrusted.
 
 ### 3.2 Attributed digest (`format: "attributed"`)
 

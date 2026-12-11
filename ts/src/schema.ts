@@ -50,6 +50,15 @@ export interface SchemaDict {
   envelope?: string[];
   response?: ResponseShape;
   request?: RequestShape;
+  /**
+   * True when the field names (and the id name) came from outside the client,
+   * for example from an MCP server's `outputSchema`. The digest then shows each
+   * such name as an opaque token, except the names listed in `shownNames`
+   * (SPEC.md §2.1). `fromJsonSchema` sets this.
+   */
+  untrustedNames?: boolean;
+  /** Names the client vouches for: shown verbatim even when `untrustedNames` is set. */
+  shownNames?: string[];
 }
 
 export const DEFAULT_ENVELOPE = ["items", "page", "has_more", "total_count"];
@@ -68,6 +77,8 @@ export class ToolSchema {
   readonly envelope: string[];
   readonly response: { items: string; total: string; hasMore: string; nextCursor?: string };
   readonly request: { page: string; cursor?: string };
+  readonly untrustedNames: boolean;
+  readonly shownNames: ReadonlySet<string>;
 
   constructor(d: SchemaDict = {}) {
     this.id = d.id ?? "id";
@@ -76,6 +87,8 @@ export class ToolSchema {
     this.filterValues = Object.assign(Object.create(null), d.filterValues ?? {});
     this.response = { ...DEFAULT_RESPONSE, ...(d.response ?? {}) };
     this.request = { page: "page", ...(d.request ?? {}) };
+    this.untrustedNames = d.untrustedNames === true;
+    this.shownNames = new Set(Array.isArray(d.shownNames) ? d.shownNames.filter((n) => typeof n === "string") : []);
     if (d.envelope) {
       this.envelope = d.envelope;
     } else if (!d.response) {

@@ -1,6 +1,5 @@
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/source-serif-4/opsz.css";
-import "@fontsource-variable/jetbrains-mono/index.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";
 import "./styles/main.css";
 import paper from "./data/paper.json";
 import { initFaults } from "./components/faults";

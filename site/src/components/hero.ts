@@ -5,7 +5,7 @@
  * are written for the story, and the card's caption says so.
  */
 import { runScript, type CallRecord } from "../lib/runScript";
-import { $, esc, inr, onVisible, reducedMotion, sleep } from "./util";
+import { $, esc, h, inr, onVisible, reducedMotion } from "./util";
 
 interface Story {
   fault: string;
@@ -98,10 +98,44 @@ function callRow(c: CallRecord, fresh = false): HTMLLIElement {
   return li;
 }
 
+class Cancelled extends Error {}
+
+/**
+ * The card tilts toward the pointer and a soft light follows it. Only for a
+ * mouse or trackpad, and never with reduced motion.
+ */
+function initTilt(stage: HTMLElement): void {
+  if (reducedMotion() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+  const frame = () => {
+    cx += (tx - cx) * 0.1;
+    cy += (ty - cy) * 0.1;
+    stage.style.setProperty("--rx", `${(-cy * 7).toFixed(2)}deg`);
+    stage.style.setProperty("--ry", `${(cx * 9).toFixed(2)}deg`);
+    stage.style.setProperty("--mx", `${(50 + cx * 50).toFixed(1)}%`);
+    stage.style.setProperty("--my", `${(50 + cy * 50).toFixed(1)}%`);
+    raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.001 ? requestAnimationFrame(frame) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  stage.addEventListener("pointermove", (e) => {
+    const r = stage.getBoundingClientRect();
+    tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    stage.classList.add("lit");
+    kick();
+  });
+  stage.addEventListener("pointerleave", () => {
+    tx = 0; ty = 0;
+    stage.classList.remove("lit");
+    kick();
+  });
+}
+
 export async function initHero(): Promise<void> {
+  const stage = $("#stage");
   const card = $("#run");
   const body = $("#run-body");
-  const faultEl = $("#run-fault");
+  const tabsEl = $("#run-tabs");
   const calls = $("#run-calls");
   const qfl = $("#run-qfl");
   const tagEl = $("#run-qfl-tag");
@@ -109,74 +143,124 @@ export async function initHero(): Promise<void> {
   const agent = $("#run-agent");
   const first = $("#run-first");
   const second = $("#run-second");
-  const progress = $("#run-progress");
+  const deck1 = $("#deck-1");
+  const deck2 = $("#deck-2");
 
+  initTilt(stage);
   const prepared = await Promise.all(STORIES.map(prepare));
-  progress.innerHTML = prepared.map(() => "<span><i></i></span>").join("");
-  const segs = [...progress.querySelectorAll("i")] as HTMLElement[];
+  const n = prepared.length;
 
-  let visible = true;
-  onVisible(card, (v) => (visible = v), 0.1);
-  const gate = async () => { while (!visible || document.hidden) await sleep(250); };
-  const step = async (ms: number) => { await sleep(ms); await gate(); };
+  let onJump = (_i: number) => {};
+  const tabs = prepared.map((p, i) => {
+    const b = h("button", { type: "button", class: "run-tab", "aria-pressed": "false" },
+      h("span", {}, p.story.name), h("span", { class: "trk", "aria-hidden": "true" }, h("i", {})));
+    b.addEventListener("click", () => onJump(i));
+    return b;
+  });
+  tabsEl.replaceChildren(...tabs);
+  const fills = tabs.map((t) => t.querySelector("i") as HTMLElement);
 
-  function render(p: Prepared, stage: number) {
-    faultEl.textContent = p.story.name;
-    const rows = [...p.calls.map((c) => callRow(c)), ...(stage >= 4 ? p.extraCalls.map((c) => callRow(c, true)) : [])];
-    rows.forEach((el) => el.classList.toggle("in", stage >= 1));
+  function render(p: Prepared, stageN: number) {
+    const rows = [...p.calls.map((c) => callRow(c)), ...(stageN >= 4 ? p.extraCalls.map((c) => callRow(c, true)) : [])];
+    rows.forEach((el) => el.classList.toggle("in", stageN >= 1));
     calls.replaceChildren(...rows);
     tagEl.textContent = p.tag;
     tagEl.dataset.kind = p.tag === "Tool" ? "tool" : "script";
     lineEl.textContent = p.line;
     first.textContent = `It's ${inr(p.firstTotal)}.`;
     second.textContent = p.story.second(p.fixedTotal);
-    agent.classList.toggle("in", stage >= 2);
-    qfl.classList.toggle("in", stage >= 3);
-    agent.classList.toggle("revised", stage >= 5);
-    agent.classList.toggle("fixed", stage >= 5 && !!p.story.fix);
+    agent.classList.toggle("in", stageN >= 2);
+    qfl.classList.toggle("in", stageN >= 3);
+    agent.classList.toggle("revised", stageN >= 5);
+    agent.classList.toggle("fixed", stageN >= 5 && !!p.story.fix);
+  }
+
+  function select(i: number) {
+    tabs.forEach((t, j) => t.setAttribute("aria-pressed", String(j === i)));
+    deck1.textContent = `Next · ${prepared[(i + 1) % n].story.name}`;
+    deck2.textContent = prepared[(i + 2) % n].story.name;
   }
 
   if (reducedMotion()) {
-    render(prepared[0], 5);
-    segs[0].style.transform = "scaleX(1)";
+    const show = (i: number) => { select(i); render(prepared[i], 5); fills.forEach((f, j) => (f.style.transform = `scaleX(${j === i ? 1 : 0})`)); };
+    onJump = show;
+    show(0);
     return;
   }
 
-  const HOLD = 4200;
-  for (let i = 0; ; i = (i + 1) % prepared.length) {
+  // A run can be cut short by a click on another fault: every wait checks a token.
+  let token = 0;
+  let jump: number | null = null;
+  const wakers = new Set<() => void>();
+  function jumpTo(i: number) {
+    jump = i;
+    token++;
+    wakers.forEach((w) => w());
+  }
+  onJump = jumpTo;
+  const wait = (ms: number) => new Promise<void>((resolve) => {
+    const done = () => { clearTimeout(t); wakers.delete(done); resolve(); };
+    const t = setTimeout(done, ms);
+    wakers.add(done);
+  });
+
+  let visible = true;
+  onVisible(card, (v) => (visible = v), 0.1);
+  const step = async (ms: number, my: number) => {
+    await wait(ms);
+    while ((!visible || document.hidden) && my === token) await wait(250);
+    if (my !== token) throw new Cancelled();
+  };
+
+  async function play(i: number, my: number) {
     const p = prepared[i];
-    segs.forEach((s, j) => {
-      s.style.transition = "none";
-      s.style.transform = `scaleX(${j < i ? 1 : 0})`;
-    });
+    select(i);
+    fills.forEach((f, j) => { f.style.transition = "none"; f.style.transform = `scaleX(${j < i ? 1 : 0})`; });
     body.classList.add("swap");
-    await step(360);
+    stage.classList.remove("deal");
+    void stage.offsetWidth;
+    stage.classList.add("deal");
+    await step(360, my);
     render(p, 0);
     body.classList.remove("swap");
-    void segs[i].offsetWidth;
+    void fills[i].offsetWidth;
     const total = 500 + p.calls.length * 420 + 300 + 1300 + 1300 + (p.story.fix ? 900 : 0) + HOLD;
-    segs[i].style.transition = `transform ${total}ms linear`;
-    segs[i].style.transform = "scaleX(1)";
+    fills[i].style.transition = `transform ${total}ms linear`;
+    fills[i].style.transform = "scaleX(1)";
 
-    await step(500);
+    await step(500, my);
     for (let k = 0; k < p.calls.length; k++) {
       (calls.children[k] as HTMLElement).classList.add("in");
-      await step(420);
+      await step(420, my);
     }
-    await step(300);
+    await step(300, my);
     agent.classList.add("in");
-    await step(1300);
+    await step(1300, my);
     qfl.classList.add("in");
-    await step(1300);
+    await step(1300, my);
     if (p.story.fix) {
       render(p, 4);
       const fresh = calls.querySelectorAll(".fresh");
       fresh.forEach((el) => el.classList.remove("in"));
       void (calls as HTMLElement).offsetWidth;
       fresh.forEach((el) => el.classList.add("in"));
-      await step(900);
+      await step(900, my);
     }
     render(p, 5);
-    await step(HOLD);
+    await step(HOLD, my);
+  }
+
+  const HOLD = 4200;
+  let i = 0;
+  for (;;) {
+    const my = token;
+    try {
+      await play(i, my);
+      i = (i + 1) % n;
+    } catch (e) {
+      if (!(e instanceof Cancelled)) throw e;
+      i = jump ?? (i + 1) % n;
+      jump = null;
+    }
   }
 }

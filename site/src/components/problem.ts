@@ -111,6 +111,31 @@ function pagePanel(id: string, p: number, page: Page | undefined, firstIds: Set<
   return h("div", { class: "pg", "data-at": String(p) }, head, cols, ...body, more, foot, note);
 }
 
+/** On phones the three pages sit side by side at full width; these buttons move between them. */
+function pageTabs(pages: HTMLElement): HTMLElement {
+  const btns = [0, 1, 2].map((i) => {
+    const b = h("button", { type: "button", "aria-pressed": String(i === 0) }, `Page ${i + 1}`);
+    b.addEventListener("click", () => {
+      const el = pages.children[i] as HTMLElement;
+      const left = el.getBoundingClientRect().left - pages.getBoundingClientRect().left + pages.scrollLeft;
+      pages.scrollTo({ left, behavior: reducedMotion() ? "auto" : "smooth" });
+    });
+    return b;
+  });
+  let raf = 0;
+  pages.addEventListener("scroll", () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const first = pages.children[0] as HTMLElement;
+      const stepW = first.getBoundingClientRect().width + 12;
+      const at = Math.round(pages.scrollLeft / stepW);
+      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === at)));
+    });
+  }, { passive: true });
+  return h("div", { class: "pg-tabs", role: "group", "aria-label": "Pages of the response" }, ...btns);
+}
+
 async function buildCard(f: FaultCopy, i: number): Promise<HTMLElement> {
   const run = await runScript({ code: SCRIPT, faultId: f.id, qfl: true, format: "attributed" });
   const printed = Number(run.printed);
@@ -121,7 +146,7 @@ async function buildCard(f: FaultCopy, i: number): Promise<HTMLElement> {
   const lines = anomalyLines(run.digest);
 
   const copy = h("div", { class: "fc-copy" },
-    h("p", { class: "fc-num" }, `Fault ${i + 1} of ${FAULTS.length}`),
+    h("p", { class: "fc-num" }, `Fault ${String(i + 1).padStart(2, "0")} / ${String(FAULTS.length).padStart(2, "0")}`),
     h("h3", {}, f.name),
     h("p", { class: "fc-def" }, f.def),
     h("dl", { class: "fc-totals", "data-at": "5" },
@@ -141,11 +166,13 @@ async function buildCard(f: FaultCopy, i: number): Promise<HTMLElement> {
     h("span", { class: "fc-meter-bar" }, h("i", { style: `--v:${usable / DECLARED.length}` })),
     h("span", { class: "fc-meter-num" }, `${usable} of ${DECLARED.length}`));
 
+  const pages = h("div", { class: "pages" }, ...[1, 2, 3].map((p) => pagePanel(f.id, p, byPage.get(p), firstIds, f.ghost)));
   const visual = h("div", { class: "fc-visual" },
     h("div", { class: "fc-visual-head" },
       h("code", {}, 'list_invoices(status: "unpaid")'),
       meter),
-    h("div", { class: "pages" }, ...[1, 2, 3].map((p) => pagePanel(f.id, p, byPage.get(p), firstIds, f.ghost))),
+    pageTabs(pages),
+    pages,
     qfl);
 
   const card = h("article", { class: "fc", id: `fault-${f.id}`, "aria-labelledby": `fault-${f.id}-h`, "data-stage": "0" }, copy, visual);

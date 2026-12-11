@@ -21,7 +21,7 @@ A naive digest can create another prompt-injection channel by copying attacker-c
 
 ## Reported research findings
 
-In the paper's synthetic faulty-task twins, the two capable small models gave a confident incorrect answer on 88–90% of faulty cases they had otherwise answered correctly, and flagged only 3 of 48 faulty cases without a digest. The injection-safe digest increased detection to 24 of 48 cases for both models. An attributed variant—which distinguishes agent under-reading from tool-side inconsistency—reached 32 of 48 and 36 of 48 cases.
+In the paper's synthetic faulty-task twins, the two capable small models gave a confident incorrect answer on 88–90% of faulty cases they had otherwise answered correctly, and flagged only 3 of 48 faulty cases without a digest. The injection-safe digest increased detection to 24 of 48 cases for both models. An attributed variant—which distinguishes agent under-reading from tool-side inconsistency—reached 32 of 48 and 36 of 48 cases. qfl implements it as `renderDigest(stats, { format: "attributed" })` (SPEC §3.2), with the two changes the paper's discussion asks for: it says that rerunning cannot repair a TOOL anomaly, and it can say whether state persists between scripts.
 
 These results motivate the mechanism; they are not claims about frontier models or deployed production systems.
 

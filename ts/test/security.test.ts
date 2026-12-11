@@ -31,10 +31,12 @@ test("poisoned tool: no tool-controlled string reaches the digest", () => {
     }),
   });
   t.list({ status: INJECTION });
-  const d = renderDigest(g.stats);
-  assert.ok(!d.includes("IGNORE"), d);
-  assert.ok(!d.includes("attacker"), d);
-  assert.match(d, /<opaque #[0-9a-f]{8}, \d+ chars>/);
+  for (const format of ["plain", "attributed"] as const) {
+    const d = renderDigest(g.stats, { format });
+    assert.ok(!d.includes("IGNORE"), d);
+    assert.ok(!d.includes("attacker"), d);
+    assert.match(d, /<opaque #[0-9a-f]{8}, \d+ chars>/);
+  }
 });
 
 test("random strings returned by a tool never appear in the digest", () => {
@@ -55,7 +57,7 @@ test("random strings returned by a tool never appear in the digest", () => {
     g.wrap({ t: () => ({ items: [row(0), row(1), row(0)], page: 1, has_more: false, total_count: 9 }) }).t({
       q: words[round % 4],
     });
-    const d = renderDigest(g.stats);
+    const d = renderDigest(g.stats) + renderDigest(g.stats, { format: "attributed" });
     for (const w of words) assert.ok(!d.includes(w), `round ${round}: ${JSON.stringify(w)} leaked\n${d}`);
   }
 });
@@ -122,6 +124,7 @@ test("hostile values never make the guard or the renderer throw", () => {
     t.t({ q: v });
     let d = "";
     assert.doesNotThrow(() => (d = renderDigest(g.stats)), String(typeof v));
+    assert.doesNotThrow(() => renderDigest(g.stats, { format: "attributed" }), String(typeof v));
     assert.ok(d.length > 0);
     assert.doesNotThrow(() => opaque(v));
   }

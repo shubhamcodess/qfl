@@ -30,16 +30,16 @@ export const LINKS = {
 };
 
 /**
- * The package. @qfl/core is not on npm yet, so the page installs from the
+ * The package. qfl is not on npm yet, so the page installs from the
  * GitHub release and shows no npm link. When it is published, set published
- * to true: the hero and the install section switch to `npm install @qfl/core`
+ * to true: the hero and the install section switch to `npm install qfl`
  * and show the npm link.
  */
 export const PACKAGE = {
-  name: "@qfl/core",
+  name: "qfl",
   version: "1.0.0",
   published: false,
-  npm: "https://www.npmjs.com/package/@qfl/core",
+  npm: "https://www.npmjs.com/package/qfl",
   /** Shown only until the page has asked GitHub for the latest release. */
   tarball: "https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz",
   /** Always the newest release, so nothing here needs editing per version. */

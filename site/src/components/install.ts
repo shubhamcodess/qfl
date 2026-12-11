@@ -1,7 +1,7 @@
 /**
  * The install command, in the hero and in the install section.
  *
- * The install section offers two sources: npm (`npm install @qfl/core`) and
+ * The install section offers two sources: npm (`npm install qfl`) and
  * the latest GitHub release. The GitHub option never names a fixed tag: on
  * load the page asks GitHub's API for the latest release and uses its .tgz
  * asset, so a new release shows up here without a rebuild. The page also asks
@@ -11,7 +11,7 @@
 import { PACKAGE } from "../config";
 import { $$, codeHtml, copyText, h } from "./util";
 
-const SNIPPET = `import { DigestGuard, renderDigest } from "@qfl/core";
+const SNIPPET = `import { DigestGuard, renderDigest } from "qfl";
 
 // 1. Declare what a response should look like.
 const guard = new DigestGuard({

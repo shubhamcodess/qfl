@@ -73,13 +73,14 @@ const guard = new DigestGuard({
 
 ```ts
 const tools = guard.wrap({
-  search_customers: ({ region, page = 1 } = {}) => customerApi.search({ region, page }),
+  search_customers: async ({ region, page = 1 } = {}) => customerApi.search({ region, page }),
 });
 
 // Your agent/runtime calls the wrapped handlers—not the original handlers.
-const first = tools.search_customers({ region: "North", page: 1 });
-const second = tools.search_customers({ region: "North", page: 2 });
+const first = await tools.search_customers({ region: "North", page: 1 });
+const second = await tools.search_customers({ region: "North", page: 2 });
 
+await guard.settled();
 const executionDigest = renderDigest(guard.stats);
 agentContext.append(executionDigest);
 ```
@@ -96,7 +97,7 @@ search_customers(region='North'): 2 call(s), 1 distinct rows, tool declared tota
 3 anomaly line(s).
 ```
 
-The original tool response is returned unchanged. qfl records observations; it does not throw into your handler path or rewrite results.
+Handlers can be synchronous or async, and every argument is passed through. The original tool response is returned unchanged (a Promise settles with the same value). qfl records observations; it does not throw into your handler path or rewrite results.
 
 ## What qfl detects
 
@@ -110,6 +111,7 @@ All checks are derived from the schema and pagination envelope you declare—qfl
 | **Required-shape drift** | A declared field is missing, `null`, or has the wrong type. |
 | **Enum drift** | `status` contains a value outside the declared set. |
 | **Unexpected fields** | An item or response envelope includes an undeclared field. |
+| **Failed calls** | A call threw, rejected, or returned an MCP `isError` result, by page. |
 | **Guard visibility failure** | A non-object response or item is recorded as a safe guard note. |
 
 ## How it works
@@ -123,7 +125,7 @@ Declare a response contract  →  Wrap tool handlers  →  Observe every respons
 2. **Wrap** the handlers given to the agent with `guard.wrap(...)`.
 3. **Observe** qfl as it compares rows, totals, pages, types, enums, and declared keys across the execution.
 4. **Render** `renderDigest(guard.stats)` at the end of that execution and append it to the model-visible context.
-5. **Reset** with `guard.reset()` before beginning an unrelated execution.
+5. **Isolate** runs: use `guard.fork()` for each agent run, and never share a guard between users.
 
 Read the deeper implementation model in [Architecture](docs/ARCHITECTURE.md) and the exact output contract in [the digest specification](SPEC.md).
 
@@ -139,13 +141,14 @@ import { DigestGuard, renderDigest } from "@qfl/core";
 
 ### MCP-style handler map
 
-Use the adapter when your server exposes a `{ toolName: handler }` map. It wraps only tools that have a declared schema.
+Use the adapter when your server exposes a `{ toolName: handler }` map. It inspects `structuredContent`, counts `isError` results as failed calls, keeps one guard per MCP session, and passes tools without a schema through unchanged.
 
 ```ts
 import { guardMcpTools } from "@qfl/core/mcp";
 
-const { handlers, guard } = guardMcpTools(myHandlers, schemas);
-// Register `handlers`; append renderDigest(guard.stats) after the agent run.
+const { handlers, digestFor } = guardMcpTools(myHandlers, schemas);
+// Register `handlers`. They stay async, keep MCP's `extra`, and are tracked per session.
+const digest = await digestFor(sessionId);
 ```
 
 ### Recorded sessions and CI
@@ -171,7 +174,7 @@ The repository pins its digest output with golden fixtures and evaluates it on a
 
 | Suite | Scope | Current result |
 |---|---|---|
-| Format conformance | 11 golden digest cases | 11/11 exact output matches |
+| Format conformance | 13 golden digest cases | 13/13 exact output matches |
 | Paper corpus | 24 cases: 16 faulty, 8 clean | 16/16 faulty flagged; 8/8 clean cleared |
 | Real-world snapshots | Open Library and PokeAPI with seeded faults | 10/10 detectable faults flagged; 0 false alarms |
 | Hugging Face data | MCP-Atlas outputs with seeded faults | 7/7 detectable faults flagged; 0 false alarms |

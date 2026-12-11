@@ -27,6 +27,12 @@ declared type accepts anything.
 
 A sequence of `(tool, arguments, response)` where `response` is a JSON object,
 normally `{"items": [...], "page": n, "has_more": bool, "total_count": n}`.
+A call may instead have *failed*: it threw, its Promise rejected, or (MCP) it
+returned `isError: true`. A call may also still be *pending* when the digest is
+rendered.
+
+Implementations may apply a response adapter first. The MCP adapter inspects a
+`CallToolResult`'s `structuredContent`, or else a single JSON text content block.
 
 ## 2. Accumulated state
 
@@ -46,8 +52,13 @@ schema is undeclared. For each item (a JSON object): count an id as duplicate if
 already seen; for each declared field, classify it as missing, null, wrong type
 (first match wins), or enum violation; collect item keys not declared.
 
-A guard error (non-object response, non-object item) is recorded as a note and
-never raised.
+For each failed call, count a failure against the requested page
+(`args.page or 1`). Count pending calls.
+
+A guard error (non-object response, non-object item, uninspectable result) is
+recorded as a note and never raised. Notes are drawn from a fixed set written by
+the implementation (for example `an item was not a mapping`); they never contain
+tool-supplied text.
 
 ## 3. Text output
 
@@ -63,10 +74,10 @@ Tool-supplied text is never shown here; it appears as <opaque #hash, N chars>.
 ```
 
 - **Group line:** `{tool}({label}): {calls} call(s), {distinct} distinct rows, tool declared total_count={total}` where `total` is the integer or `non-integer`.
-- **No-call groups:** for each note, `! {tool}: guard note <opaque>`.
+- **Note-only groups** (no inspected response, no failure, nothing pending): for each note, `! {tool}: guard note: {note}`.
 - **Issues, in this order:**
   1. `received {distinct} distinct rows but the tool declared {total}` (only if total is an integer and differs)
-  2. `page {last} said has_more=true and no later page was fetched`
+  2. `page {last} said has_more=true and no later page was fetched` (omitted when a call for a later page failed)
   3. `{n} rows repeated an id already seen`
   4. per missing field: `declared field '{f}' absent from {n} rows`
   5. per null field: `declared field '{f}' is null in {n} rows`
@@ -74,6 +85,9 @@ Tool-supplied text is never shown here; it appears as <opaque #hash, N chars>.
   7. per enum field: `field '{f}' has {k} undeclared value(s): {opaque, sorted, max 3}`
   8. undeclared item fields: `{k} undeclared item field name(s): {opaque, sorted, max 3}`
   9. per undeclared envelope key: `undeclared response field {opaque(key)} with value {opaque(value)}`
+  10. if any call failed: `{n} call(s) raised or returned an error, on page(s) [{pages, sorted}]`
+  11. if any call is pending: `{n} call(s) had not finished when this digest was made`
+  12. per note: `guard note: {note}`
 - **Footer:** `{n} anomaly line(s).` if any issue, else `No anomalies detected.`
 
 ## 4. Opaque encoding

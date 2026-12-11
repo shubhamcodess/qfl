@@ -1,6 +1,6 @@
 # Architecture and safety model
 
-qfl is a synchronous observation layer for structured tool results. It does not change the result returned to the caller; it records schema-derived facts and renders them later as a compact digest.
+qfl is an observation layer for structured tool results. It works with synchronous and Promise-returning handlers, forwards every argument unchanged, and does not change the result returned to the caller; it records schema-derived facts and renders them later as a compact digest.
 
 ## Data flow
 
@@ -28,7 +28,7 @@ qfl is a synchronous observation layer for structured tool results. It does not 
 | `ToolSchema` | Normalizes the tool's declared ID, fields, filters, and envelope. |
 | `DigestGuard` | Wraps handlers and accumulates observations per tool/query group. |
 | `renderDigest` | Converts state into the versioned, injection-safe text format. |
-| `guardMcpTools` | Filters and wraps a map of MCP-style handlers with declared schemas. |
+| `guardMcpTools` | Wraps a map of MCP handlers: inspects `structuredContent`, records `isError` results, and keeps one guard per MCP session. |
 | `qfl check` | Replays ordered JSON call recordings through the same guard. |
 
 ## State model
@@ -41,7 +41,9 @@ A guard stores state by **tool name + filter label**. Within each group it accum
 - page-to-`has_more` observations
 - missing, null, wrong-type, and enum violations by declared field
 - undeclared item and response-envelope keys
-- safe guard notes when an object could not be inspected
+- calls that threw, rejected, or returned an MCP error, by requested page
+- calls still in flight (Promise not yet settled)
+- fixed guard notes when an object could not be inspected
 
 Pagination is intentionally evaluated over the entire query group. This is why filter parameters such as `query`, `status`, or `account_id` should be declared, while `page` should normally be omitted from `filters`.
 
@@ -60,24 +62,30 @@ The wire format and opaque encoding algorithm are specified in [SPEC.md](../SPEC
 
 ## Lifecycle model
 
-A `DigestGuard` represents one stream of related execution evidence. Create a guard per agent run or call `reset()` before a new independent run.
+A `DigestGuard` represents one stream of related execution evidence: its digest covers every call made through it. Use one guard per agent run, and never share a guard between users or sessions, or one user's digest will describe another user's calls.
 
 ```ts
-const guard = new DigestGuard(schemas);
-const tools = guard.wrap(handlers);
+const base = new DigestGuard(schemas);
 
-// Agent performs a related set of calls through `tools`.
-const digest = renderDigest(guard.stats);
+async function runAgent(handlers) {
+  const guard = base.fork();          // same schemas, empty state
+  const tools = guard.wrap(handlers);
 
-// Begin an unrelated run.
-guard.reset();
+  await agent.execute(tools);         // the script calls tools.*, sync or async
+  await guard.settled();              // wait for any call still in flight
+  return renderDigest(guard.stats);
+}
 ```
+
+If a digest is rendered while calls are still running (for example when a script times out), it says how many had not finished. `reset()` clears a guard's state when a fresh fork is not convenient.
+
+For MCP servers, `guardMcpTools` keeps one guard per session automatically (see the [Integration guide](INTEGRATION.md)).
 
 ## Boundaries and non-goals
 
 - qfl does not fetch more pages, retry requests, or change control flow.
 - qfl cannot detect a value that is plausible and schema-compliant but semantically false.
 - qfl does not authenticate tools, enforce authorization, sanitize a server, or sandbox execution.
-- The current implementation observes synchronous handlers. Promise-returning handlers need an async-aware wrapper before their resolved responses can be inspected.
+- A Promise-returning handler's result is returned as a new Promise that settles with the same value or reason after qfl has observed it.
 
 Use qfl alongside transport security, authorization, schema validation, domain validation, and agent-level retry or escalation policies.

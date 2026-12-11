@@ -16,7 +16,7 @@ const META: Record<string, { name: string; sub: string }> = {
   "s7-t5-dup": { name: "Duplicated page", sub: "list_products repeats page 1 as page 2" },
   "s7-t6-rename": { name: "Renamed field", sub: "priority becomes prio from page 2" },
   "s7-t5-null": { name: "Null values", sub: "every third stock value is null" },
-  "s7-t8-unit": { name: "Unit change", sub: "where QFL did not change the answer" },
+  "s7-t8-unit": { name: "Unit change", sub: "where qfl did not change the answer" },
 };
 const OUTCOME: Record<string, { text: string; tone: "good" | "bad" }> = {
   flagged: { text: "Flagged the fault", tone: "good" },
@@ -41,7 +41,7 @@ function renderUser(text: string, first: boolean): HTMLElement {
   if (first) return h("li", { class: "turn model" }, h("p", { class: "who" }, "Question"), h("div", { class: "bubble" }, text.replace(/^Question:\s*/, "")));
   const hasDigest = text.includes("=== EXECUTION DIGEST");
   const who = h("p", { class: "who" }, "Harness → model");
-  if (hasDigest) who.append(h("span", { class: "badge" }, "with QFL digest"));
+  if (hasDigest) who.append(h("span", { class: "badge" }, "with qfl digest"));
   return h("li", { class: "turn" }, who, h("pre", { class: "code digest", html: digestHtml(text) }));
 }
 
@@ -90,7 +90,7 @@ export function initRecorded(): void {
     const my = ++token;
     const run = REC[scenario][arm];
     const task = scenario.split("-")[1];
-    title.textContent = `${run.model} · ${arm === "code" ? "plain code mode" : "QFL attributed digest"} · ${scenario}`;
+    title.textContent = `${run.model} · ${arm === "code" ? "plain code mode" : "qfl attributed digest"} · ${scenario}`;
     meta.textContent = `Recorded in the paper's phase D at temperature 0. Fault: ${META[scenario]?.sub}. The model writes Python; the harness ran it.`;
     turnsEl.innerHTML = "";
     verdict.hidden = true;

@@ -88,7 +88,7 @@ export async function initLive(): Promise<void> {
     abort = new AbortController();
     runBtn.textContent = "Stop";
     status.textContent = "running";
-    title.textContent = `${model} · ${qfl ? "QFL attributed digest" : "plain code mode"} · ${FAULT_MENU.find((f) => f.id === faultId)?.label}`;
+    title.textContent = `${model} · ${qfl ? "qfl attributed digest" : "plain code mode"} · ${FAULT_MENU.find((f) => f.id === faultId)?.label}`;
     turns.innerHTML = "";
     verdict.hidden = true;
     turns.append(h("li", { class: "turn model" }, h("p", { class: "who" }, "Question"), h("div", { class: "bubble" }, TASKS[task])));
@@ -105,7 +105,7 @@ export async function initLive(): Promise<void> {
           add(li);
         } else if (e.kind === "run") {
           const who = h("p", { class: "who" }, "Sandbox → model");
-          if (e.result.digest) who.append(h("span", { class: "badge" }, "with QFL digest"));
+          if (e.result.digest) who.append(h("span", { class: "badge" }, "with qfl digest"));
           add(h("li", { class: "turn" }, who, h("pre", { class: "code digest", html: digestHtml(e.view) })));
         } else if (e.kind === "final") {
           const s = score(e.final, TRUTH[task], faultId !== "none");

@@ -1,8 +1,8 @@
 /**
- * The problem section: six quiet faults, one large card each. On wide screens
- * the section pins and the cards pass by horizontally as the page scrolls;
- * each card builds up its worked example as it arrives. On phones, and with
- * reduced motion, the cards stack and play when they come into view.
+ * Section 2, the problem: six quiet faults, one large box each, in a carousel
+ * moved by the previous and next buttons, the fault names, the arrow keys or
+ * a swipe. Each box says what the fault is, shows the three pages the tool
+ * returned, what the script printed against the true total, and qfl's line.
  *
  * Every card runs the same careful script against list_invoices with one
  * fault applied, using the paper's seeded data and QFL's own source.
@@ -72,7 +72,7 @@ function anomalyLines(digest: string | null): { tag: string; text: string }[] {
 
 function opaque(text: string): string {
   return esc(text).replace(/&lt;opaque #[0-9a-f]+, \d+ chars&gt;/g,
-    (m) => `<span class="opaque" title="A hash of text the tool supplied. QFL never shows the text itself.">${m}</span>`);
+    (m) => `<span class="opaque" title="A hash of text the tool supplied. qfl never shows the text itself.">${m}</span>`);
 }
 
 function pagePanel(id: string, p: number, page: Page | undefined, firstIds: Set<unknown>, ghost?: string): HTMLElement {
@@ -146,7 +146,7 @@ async function buildCard(f: FaultCopy, i: number): Promise<HTMLElement> {
   const lines = anomalyLines(run.digest);
 
   const copy = h("div", { class: "fc-copy" },
-    h("p", { class: "fc-num" }, `Fault ${String(i + 1).padStart(2, "0")} / ${String(FAULTS.length).padStart(2, "0")}`),
+    h("p", { class: "fc-num" }, `Fault 2.${i + 1}`),
     h("h3", {}, f.name),
     h("p", { class: "fc-def" }, f.def),
     h("dl", { class: "fc-totals", "data-at": "5" },
@@ -156,7 +156,7 @@ async function buildCard(f: FaultCopy, i: number): Promise<HTMLElement> {
       diff < 0 ? `${inr(-diff)} short, and the output gives no sign of it.` : `${inr(diff)} too high, and the output gives no sign of it.`));
 
   const qfl = h("div", { class: "fc-qfl", "data-at": "6" },
-    h("p", { class: "fc-qfl-head" }, h("span", { class: "mark", "aria-hidden": "true" }), "What QFL adds to the script's output"),
+    h("p", { class: "fc-qfl-head" }, h("span", { class: "mark", "aria-hidden": "true" }), "What qfl adds to the script's output"),
     ...lines.map((l) => h("p", { class: "fc-qfl-line" },
       h("span", { class: `tag ${l.tag === "Tool" ? "tool" : "script"}` }, l.tag),
       h("span", { html: opaque(l.text) }))));
@@ -187,115 +187,65 @@ function setStage(card: HTMLElement, stage: number): void {
   card.classList.toggle("flagged", stage >= 4);
 }
 
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
 export async function initProblem(): Promise<void> {
-  const section = $("#problem");
-  const track = $("#track");
-  const index = $("#problem-index");
-  const count = $("#problem-count");
-  const bar = $("#problem-bar");
+  const root = $("#faults");
+  const track = $("#fault-track");
+  const index = $("#fault-index");
+  const count = $("#fault-count");
+  const prev = $<HTMLButtonElement>("#fault-prev");
+  const next = $<HTMLButtonElement>("#fault-next");
   const cards = await Promise.all(FAULTS.map(buildCard));
+  cards.forEach((c, i) => {
+    setStage(c, 6);
+    c.setAttribute("role", "group");
+    c.setAttribute("aria-roledescription", "slide");
+    c.setAttribute("aria-label", `${i + 1} of ${cards.length}: ${FAULTS[i].name}`);
+  });
   track.replaceChildren(...cards);
   const n = cards.length;
+  let at = 0;
 
-  const buttons = FAULTS.map((f, i) => {
-    const b = h("button", { type: "button", "aria-controls": `fault-${f.id}` }, f.name);
-    b.addEventListener("click", () => goTo(i));
+  const tabs = FAULTS.map((f, i) => {
+    const b = h("button", { type: "button", role: "tab", "aria-controls": `fault-${f.id}`, "aria-selected": "false", tabindex: "-1" },
+      h("span", { class: "car-n" }, `2.${i + 1}`), f.name);
+    b.addEventListener("click", () => go(i));
     return b;
   });
-  index.replaceChildren(...buttons);
-
-  const wide = matchMedia("(min-width: 960px) and (min-height: 620px)");
-  let pinned = false;
-  let segLen = 0;
-  let current = 0;
-  let target = 0;
-  let raf = 0;
-  let active = -1;
+  index.replaceChildren(...tabs);
 
   function mark(i: number) {
-    if (i === active) return;
-    active = i;
-    buttons.forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
-    count.textContent = `${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+    at = i;
+    tabs.forEach((b, j) => { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+    cards.forEach((c, j) => c.toggleAttribute("inert", j !== i));
+    count.textContent = `${i + 1} of ${n}`;
+    prev.disabled = i === 0;
+    next.disabled = i === n - 1;
   }
-
-  function goTo(i: number) {
-    if (pinned) {
-      const top = section.getBoundingClientRect().top + scrollY;
-      scrollTo({ top: top + (i + 0.45) * segLen, behavior: reducedMotion() ? "auto" : "smooth" });
-    } else {
-      cards[i].scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
-    }
+  function go(i: number) {
+    i = Math.max(0, Math.min(n - 1, i));
+    track.scrollTo({ left: cards[i].offsetLeft, behavior: reducedMotion() ? "auto" : "smooth" });
+    mark(i);
   }
-
-  /** Progress through the section in card units: card i sits centred at u = i. */
-  function units(): number {
-    const r = section.getBoundingClientRect();
-    return -r.top / segLen;
-  }
-
-  function layout() {
-    pinned = wide.matches && !reducedMotion();
-    section.classList.toggle("pinned", pinned);
-    if (pinned) {
-      segLen = Math.round(innerHeight * 0.9);
-      section.style.height = `${innerHeight + segLen * (n - 0.4)}px`;
-    } else {
-      section.style.height = "";
-      track.style.transform = "";
-      cards.forEach((c) => { c.style.opacity = ""; c.style.transform = ""; });
-    }
-    tick();
-  }
-
-  function frame() {
-    raf = 0;
-    const u = units();
-    const whole = Math.floor(clamp(u, 0, n - 1));
-    const frac = clamp(u - whole);
-    target = Math.min(n - 1, whole + ease(clamp((frac - 0.5) / 0.5)));
-    current += (target - current) * 0.16;
-    if (Math.abs(target - current) < 0.001) current = target;
-    const step = cards[0].offsetWidth + 40;
-    track.style.transform = `translate3d(${(-current * step).toFixed(2)}px,0,0)`;
-    cards.forEach((c, i) => {
-      const d = Math.min(1, Math.abs(current - i));
-      c.style.opacity = String(1 - d * 0.6);
-      c.style.transform = `scale(${1 - d * 0.035})`;
-      // A card builds its example from just before it arrives until a little after.
-      const t = clamp((u - i + 0.5) / 0.6);
-      setStage(c, Math.round(t * 6));
+  prev.addEventListener("click", () => go(at - 1));
+  next.addEventListener("click", () => go(at + 1));
+  index.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    go(at + d);
+    tabs[at].focus();
+  });
+  // A swipe on a phone scrolls the track directly; follow it.
+  let raf = 0;
+  track.addEventListener("scroll", () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (i !== at) mark(Math.max(0, Math.min(n - 1, i)));
     });
-    mark(Math.round(current));
-    bar.style.transform = `scaleX(${clamp(u / (n - 1))})`;
-    if (current !== target) raf = requestAnimationFrame(frame);
-  }
-
-  function tick() {
-    if (!pinned) return;
-    if (!raf) raf = requestAnimationFrame(frame);
-  }
-
-  addEventListener("scroll", tick, { passive: true });
-  addEventListener("resize", layout);
-  wide.addEventListener("change", layout);
-  layout();
-
-  // Stacked layout: each card plays its example once it is mostly in view.
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (pinned || !e.isIntersecting) continue;
-      const card = e.target as HTMLElement;
-      const i = cards.indexOf(card);
-      mark(i);
-      if (card.dataset.played) continue;
-      card.dataset.played = "1";
-      if (reducedMotion()) { setStage(card, 6); continue; }
-      for (let s = 1; s <= 6; s++) setTimeout(() => setStage(card, s), s * 380);
-    }
-  }, { threshold: 0, rootMargin: "0px 0px -30% 0px" });
-  cards.forEach((c) => io.observe(c));
+  }, { passive: true });
+  addEventListener("resize", () => track.scrollTo({ left: cards[at].offsetLeft }));
+  root.classList.add("ready");
+  mark(0);
 }

@@ -2,13 +2,11 @@
  * How it works: three steps on the left, and on the right what the model
  * would see at each one, for a fault the reader picks. The step opens like a
  * drawer; the view on the right is computed in the page by QFL's own source.
- * While the section is on screen and the reader hasn't picked a step, the
- * steps advance on their own.
  */
 import { runScript, type RunResult } from "../lib/runScript";
 import type { Page, Row } from "../lib/world";
 import paper from "../data/paper.json";
-import { $, codeHtml, digestHtml, esc, h, onVisible, reducedMotion } from "./util";
+import { $, codeHtml, digestHtml, esc, h, reducedMotion } from "./util";
 
 const UNTIL_DONE = `let total = 0;
 for (let page = 1; ; page++) {
@@ -39,7 +37,7 @@ interface Step { title: string; text: string; code: string; view: string }
 const STEPS: Step[] = [
   {
     title: "Declare what a response looks like",
-    text: "Name the rows, fields and paging your tool returns. QFL checks every response against this, and nothing else.",
+    text: "Name the rows, fields and paging your tool returns. qfl checks every response against this, and nothing else.",
     code: `const guard = new DigestGuard({
   list_invoices: {
     id: "id",
@@ -62,24 +60,24 @@ const STEPS: Step[] = [
 });
 
 await sandbox.run(agentCode, { tools });`,
-    view: "What the model sees without QFL",
+    view: "What the model sees without qfl",
   },
   {
     title: "Append the digest to the output",
-    text: "After the script ends, QFL adds a short block that says what was skipped or inconsistent, and whether the script or the tool can fix it.",
+    text: "After the script ends, qfl adds a short block that says what was skipped or inconsistent, and whether the script or the tool can fix it.",
     code: `await guard.settled();
 const digest = renderDigest(guard.stats, {
   format: "attributed",
 });
 return stdout + "\\n" + digest;`,
-    view: "What the model sees with QFL",
+    view: "What the model sees with qfl",
   },
 ];
 
 const FOOT = [
   "Trimmed. Highlighted parts break the declared schema or the paging, and the status is still 200.",
   "The script exits normally and prints one number. Nothing in this output says it is wrong.",
-  "Computed in your browser by QFL. Text the tool supplied appears only as an opaque hash.",
+  "Computed in your browser by qfl. Text the tool supplied appears only as an opaque hash.",
 ];
 
 const ENVELOPE = new Set(["items", "page", "has_more", "total_count"]);
@@ -143,19 +141,18 @@ export async function initHow(): Promise<void> {
 
   let step = 0;
   let cs = 0;
-  let auto = !reducedMotion();
 
   const items = STEPS.map((s, i) => {
     const btn = h("button", { type: "button", class: "step-btn", "aria-expanded": "false", id: `step-${i}-btn`, "aria-controls": `step-${i}-panel` },
-      h("span", { class: "step-num" }, String(i + 1).padStart(2, "0")),
+      h("span", { class: "step-num" }, `Step ${i + 1}`),
       h("span", { class: "step-title" }, s.title),
       h("span", { class: "step-plus", "aria-hidden": "true" }));
-    btn.addEventListener("click", () => { auto = false; show(i); });
+    btn.addEventListener("click", () => show(i));
     const panel = h("div", { class: "step-panel", id: `step-${i}-panel`, role: "region", "aria-labelledby": `step-${i}-btn` },
       h("div", { class: "step-inner" },
         h("p", { class: "step-text" }, s.text),
         h("pre", { class: "step-code", html: codeHtml(s.code) })));
-    return h("li", { class: "step" }, btn, h("span", { class: "step-progress", "aria-hidden": "true" }, h("i", {})), panel);
+    return h("li", { class: "step" }, btn, panel);
   });
   stepsEl.replaceChildren(...items);
 
@@ -197,26 +194,7 @@ export async function initHow(): Promise<void> {
     });
     section.dataset.step = String(i);
     paint();
-    restartTimer();
   }
-
-  // Auto-advance while on screen, until the reader takes over.
-  const DWELL = 7000;
-  let timer = 0;
-  let visible = false;
-  function restartTimer() {
-    clearTimeout(timer);
-    items.forEach((li) => li.classList.remove("timing"));
-    if (!auto || !visible) return;
-    const li = items[step];
-    void li.offsetWidth;
-    li.classList.add("timing");
-    li.style.setProperty("--dwell", `${DWELL}ms`);
-    timer = window.setTimeout(() => show((step + 1) % STEPS.length), DWELL);
-  }
-  onVisible(section, (v) => { visible = v; restartTimer(); }, 0.3);
-  section.addEventListener("pointerenter", () => { if (matchMedia("(hover: hover)").matches) { clearTimeout(timer); items.forEach((li) => li.classList.remove("timing")); } });
-  section.addEventListener("pointerleave", () => restartTimer());
 
   show(0);
 }

@@ -4,7 +4,7 @@ import { naiveDigest } from "../lib/qfl";
 import { runScript } from "../lib/runScript";
 import { runInSandbox } from "../lib/sandbox";
 import { FAULT_MENU } from "../lib/world";
-import { $, $$, copyText, digestHtml, esc, h, onVisible } from "./util";
+import { $, $$, digestHtml, esc, h, onVisible } from "./util";
 
 const ALL_PAGES = `let total = 0;
 for (let page = 1; ; page++) {
@@ -36,8 +36,8 @@ export function initResults(): void {
     { label: "Plain code mode", a: r[0].plain.flagged, b: r[1].plain.flagged, qfl: false },
     { label: "Validation instruction", a: 14, b: 3, qfl: false },
     { label: "Naive digest", a: 23, b: 25, qfl: false },
-    { label: "QFL, injection-safe", a: r[0].safe.flagged, b: r[1].safe.flagged, qfl: true },
-    { label: "QFL, attributed", a: r[0].attributed.flagged, b: r[1].attributed.flagged, qfl: true },
+    { label: "qfl, injection-safe", a: r[0].safe.flagged, b: r[1].safe.flagged, qfl: true },
+    { label: "qfl, attributed", a: r[0].attributed.flagged, b: r[1].attributed.flagged, qfl: true },
   ];
   const W = 640, left = 172, right = 36, barH = 14, gap = 4, rowH = 54, top = 18;
   const H = top + rows.length * rowH + 30;
@@ -49,10 +49,10 @@ export function initResults(): void {
   }
   rows.forEach((row, i) => {
     const y = top + i * rowH;
-    if (row.qfl) s += `<rect class="qfl-band" x="0" y="${y - 6}" width="${W}" height="${rowH - 6}" rx="8"/>`;
+    if (row.qfl) s += `<rect class="qfl-band" x="0" y="${y - 6}" width="${W}" height="${rowH - 6}"/>`;
     s += `<text class="cat-t" x="12" y="${y + barH + 3}">${esc(row.label)}</text>`;
-    s += `<rect class="bar bar1" x="${left}" y="${y}" width="${x(row.a) - left}" height="${barH}" rx="3" style="transition-delay:${i * 90}ms"/>`;
-    s += `<rect class="bar bar2" x="${left}" y="${y + barH + gap}" width="${x(row.b) - left}" height="${barH}" rx="3" style="transition-delay:${i * 90 + 45}ms"/>`;
+    s += `<rect class="rb rb1" x="${left}" y="${y}" width="${x(row.a) - left}" height="${barH}" style="transition-delay:${i * 90}ms"/>`;
+    s += `<rect class="rb rb2" x="${left}" y="${y + barH + gap}" width="${x(row.b) - left}" height="${barH}" style="transition-delay:${i * 90 + 45}ms"/>`;
     s += `<text class="val-t" x="${x(row.a) + 6}" y="${y + barH - 3}">${row.a}</text>`;
     s += `<text class="val-t" x="${x(row.b) + 6}" y="${y + 2 * barH + gap - 3}">${row.b}</text>`;
   });
@@ -62,8 +62,6 @@ export function initResults(): void {
   chart.setAttribute("aria-label", "Faulty cases flagged out of 48, gemma4:e4b then qwen3:4b. " +
     rows.map((x) => `${x.label}: ${x.a} and ${x.b}`).join("; ") + ".");
   onVisible(chart, (v) => { if (v) chart.classList.add("in"); }, 0.3);
-  const bib = $("#bibtex").textContent ?? "";
-  $("#cite-copy").addEventListener("click", () => void copyText(bib, "BibTeX copied"));
 }
 
 const BENCH = [
@@ -77,16 +75,12 @@ const BENCH = [
 ];
 
 export function initBenchmarks(): void {
-  const list = $("#bench-list");
-  for (const b of BENCH) {
-    list.append(h("li", { class: "card bench" },
-      h("p", { class: "b-top" }, h("span", {}, String(b.n).padStart(2, "0")), h("code", { class: "cmd" }, b.cmd)),
-      h("p", { class: "b-figure", html: `${esc(b.figure)} <small>${esc(b.unit)}</small>` }),
-      h("div", { class: "meter", style: `--w:${Math.max(2, b.pct * 100)}%`, "aria-hidden": "true" }, h("i")),
-      h("h3", {}, b.title),
-      h("p", {}, b.note)));
-  }
-  onVisible(list, (v) => { if (v) list.classList.add("in"); }, 0.2);
+  $("#bench-body").replaceChildren(...BENCH.map((b) => h("tr", {},
+    h("td", { class: "num muted" }, String(b.n)),
+    h("td", {}, b.title),
+    h("td", { class: "num nowrap", html: `<b>${esc(b.figure)}</b> <span class="muted">${esc(b.unit)}</span>` }),
+    h("td", { class: "muted" }, b.note),
+    h("td", {}, h("code", {}, b.cmd)))));
 }
 
 const STARTER = `// An agent's script. Try skipping a page, or stopping early.
@@ -110,15 +104,15 @@ export function initPlayground(): void {
   for (const f of FAULT_MENU) faultSel.append(h("option", { value: f.id }, f.label));
   faultSel.value = "none";
   const showBlurb = () => { blurb.textContent = FAULT_MENU.find((f) => f.id === faultSel.value)?.blurb ?? ""; };
-  faultSel.addEventListener("change", () => { showBlurb(); void run(); });
+  faultSel.addEventListener("change", () => { showBlurb(); void run(true); });
   showBlurb();
   $$("#play-format [role=radio]").forEach((b) => b.addEventListener("click", () => {
     format = b.dataset.format as typeof format;
     $$("#play-format [role=radio]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-    void run();
+    void run(true);
   }));
 
-  async function run() {
+  async function run(byUser = false) {
     view.textContent = "Running…";
     const res = await runInSandbox({ code: code.value, faultId: faultSel.value, qfl: format !== "off", format: format === "plain" ? "plain" : "attributed", statePersists: false });
     let body = res.printed;
@@ -135,11 +129,12 @@ export function initPlayground(): void {
         h("span", { class: short ? "warn" : "hm" }, `${r.items.length} rows · has_more=${r.has_more} · total_count=${r.total_count}`)));
     }
     if (res.calls.length > 12) callsEl.append(h("li", {}, h("span", { class: "hm" }, `and ${res.calls.length - 12} more calls`)));
-    history.replaceState(null, "", `#try=${encodeURIComponent(btoa(unescape(encodeURIComponent(code.value))))}`);
+    // A run the visitor started gets a link they can share; the first, automatic run leaves the address alone.
+    if (byUser) history.replaceState(null, "", `#try=${encodeURIComponent(btoa(unescape(encodeURIComponent(code.value))))}`);
   }
-  $("#play-run").addEventListener("click", () => void run());
+  $("#play-run").addEventListener("click", () => void run(true));
   code.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void run(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void run(true); }
     if (e.key === "Tab" && !e.shiftKey) {
       // Two spaces, like an editor. Shift+Tab and Escape still leave the box.
       e.preventDefault();
@@ -148,7 +143,8 @@ export function initPlayground(): void {
     }
     if (e.key === "Escape") code.blur();
   });
-  void run();
+  let started = false;
+  onVisible(view, (v) => { if (v && !started) { started = true; void run(); } }, 0.1);
 }
 
 function decodeShared(): string | null {

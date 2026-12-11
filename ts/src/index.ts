@@ -1,5 +1,5 @@
 export {
-  DigestGuard, NOTES, isKnownNote, labelValue,
+  DigestGuard, NOTES, SESSION_GROUP, isKnownNote, labelValue,
   type Stats, type GroupStats, type PageLocations, type ToolFn, type ToolArgs, type ResponseAdapter, type GuardOptions,
 } from "./guard.js";
 export {
@@ -13,6 +13,6 @@ export {
 export { guardMcpTools, mcpResultAdapter, type McpGuardOptions, type GuardedMcpTools } from "./mcp.js";
 export { pyStr, pyRepr } from "./pythonStr.js";
 export {
-  fromJsonSchema, schemasFromMcpTools, MAX_FIELDS,
+  fromJsonSchema, schemasFromMcpTools, MAX_FIELDS, AMBIGUOUS_PAGINATION_NAMES,
   type FromJsonSchemaOptions, type McpToolDefinition,
 } from "./jsonschema.js";

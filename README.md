@@ -81,6 +81,7 @@ const guard = new DigestGuard({
   list_invoices: {
     id: "invoice_id",
     filters: ["status"],
+    filterValues: { status: ["unpaid", "paid"] }, // shown as is in the digest
     fields: {
       invoice_id: { type: "str" },
       customer: { type: "str" },
@@ -200,7 +201,7 @@ QFL can't see a value that is wrong but still matches the schema, such as an amo
 | Suite | What it covers | Result |
 |---|---|---|
 | [Paper experiments](docs/BENCHMARKS.md#1-the-paper-agents-with-and-without-a-digest) | 2,088 agent runs, four local models | Faulty cases flagged: 3 in plain code mode, 24 with the safe digest, 32 and 36 of 48 with the attributed digest |
-| [Format conformance](docs/BENCHMARKS.md#2-format-conformance) | 21 plain and 13 attributed golden digests | 34/34 byte-exact; 10/10 match the paper's `guard_attr.py` |
+| [Format conformance](docs/BENCHMARKS.md#2-format-conformance) | 22 plain and 13 attributed golden digests | 35/35 byte-exact; 10/10 match the paper's `guard_attr.py` |
 | [Paper corpus](docs/BENCHMARKS.md#3-paper-corpus) | 24 cases, 296 calls, six fault types | 16/16 faulty flagged and 8/8 clean cleared, in both formats |
 | [Real API snapshots](docs/BENCHMARKS.md#4-real-api-snapshots) | Open Library and PokeAPI with seeded faults | 10/10 detectable faults flagged; 0 false alarms |
 | [MCP-Atlas outputs](docs/BENCHMARKS.md#5-mcp-atlas-tool-outputs) | Real MCP tool outputs with seeded faults | 7/7 detectable faults flagged; 0 false alarms |

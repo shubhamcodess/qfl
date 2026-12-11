@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10T05:44:26.912Z",
+  "generated": "2026-12-11T06:49:08.125Z",
   "sources": {
     "responses": "ScaleAI/MCP-Atlas (HF), tool outputs extracted from agent trajectories",
     "schemas": "gorilla-llm/Berkeley-Function-Calling-Leaderboard (HF), v3 function definitions"
@@ -8,8 +8,27 @@
     "airtable_search_records",
     "airtable_list_bases"
   ],
-  "real_rows_used": 7,
-  "rows_dropped_for_schema_homogeneity": 567,
+  "real_rows_used": 548,
+  "rows_dropped_for_schema_homogeneity": 0,
+  "rows_dropped_as_repeats": 120,
+  "rows_per_tool": {
+    "airtable_search_records": {
+      "real_calls": 74,
+      "calls_with_rows": 74,
+      "rows_in_outputs": 616,
+      "rows_used": 547,
+      "rows_dropped_for_schema_homogeneity": 0,
+      "rows_dropped_as_repeats": 69
+    },
+    "airtable_list_bases": {
+      "real_calls": 52,
+      "calls_with_rows": 52,
+      "rows_in_outputs": 52,
+      "rows_used": 1,
+      "rows_dropped_for_schema_homogeneity": 0,
+      "rows_dropped_as_repeats": 51
+    }
+  },
   "detectable_faults": 7,
   "detected": 7,
   "detection_rate": 1,

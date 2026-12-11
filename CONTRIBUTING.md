@@ -4,7 +4,7 @@ Thanks for helping make tool-calling agents easier to trust. qfl is intentionall
 
 ## Before you begin
 
-- Use [GitHub Discussions](https://github.com/shubhamcodess/qfl/discussions) for design questions and ideas.
+- Open a [GitHub issue](https://github.com/shubhamcodess/qfl/issues/new) for design questions and ideas; start the title with "Question:" or use the feature template.
 - Use the issue templates for reproducible bugs and feature requests.
 - Do **not** report security issues publicly; follow [SECURITY.md](SECURITY.md).
 - Read [SPEC.md](SPEC.md) before changing digest behavior. The output format is a compatibility contract.

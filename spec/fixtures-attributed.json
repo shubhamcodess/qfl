@@ -908,6 +908,12 @@
         "filters": [
           "status"
         ],
+        "filterValues": {
+          "status": [
+            "paid",
+            "unpaid"
+          ]
+        },
         "fields": {
           "id": {
             "type": "str"

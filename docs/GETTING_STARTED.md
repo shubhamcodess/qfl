@@ -8,22 +8,13 @@ This guide takes you from an ordinary paginated tool handler to an execution dig
 - An ESM TypeScript or JavaScript project
 - Tool handlers that return JSON-like objects, synchronously or as a Promise
 
-Install the package:
+Install the package from the [v1.0.0 GitHub release](https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0):
 
 ```bash
-npm install @qfl/core
+npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz
 ```
 
-> **Not on npm yet.** `@qfl/core` has not been published, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than a release of this repository. Until the first release, build it from source:
->
-> ```bash
-> git clone https://github.com/shubhamcodess/qfl && cd qfl/ts
-> npm install && npm run build && npm pack
-> # then, in your project:
-> npm install /path/to/qfl/ts/qfl-core-0.1.0.tgz
-> ```
->
-> Releases will be published from [.github/workflows/release.yml](../.github/workflows/release.yml) with npm provenance. See [docs/RELEASING.md](RELEASING.md).
+> **Not on npm yet.** `@qfl/core` has not been published to npm, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than this repository's [releases](https://github.com/shubhamcodess/qfl/releases), which are built by [the release workflow](../.github/workflows/release.yml) and carry a checksum and a build provenance attestation. See [RELEASING.md](RELEASING.md#verifying-a-release).
 
 ## The minimum response contract
 

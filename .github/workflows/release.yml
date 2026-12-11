@@ -1,47 +1,134 @@
 name: Release
 
-# Publishes @qfl/core to npm with a provenance statement when a version tag is
-# pushed. See docs/RELEASING.md. Nothing here runs on pull requests.
+# Builds @qfl/core from a version tag and publishes a GitHub release with the
+# npm tarball, its SHA-256 checksum and a signed build provenance attestation.
+# Release notes come from that version's section of CHANGELOG.md.
+#
+# This workflow never publishes to npm. Publishing to npm is a separate, manual
+# workflow (npm-publish.yml). See docs/RELEASING.md.
 on:
   push:
     tags: ["v*.*.*"]
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
+    name: Build and test
     runs-on: ubuntu-latest
-    # Create this environment in the repository settings and add the NPM_TOKEN
-    # secret to it. Add required reviewers there to approve each release by hand.
-    environment: npm-publish
     permissions:
       contents: read
-      id-token: write # needed for npm provenance
     defaults:
       run:
         working-directory: ts
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
       - name: Tag matches package version
         run: |
           version="$(node -p 'require("./package.json").version')"
           if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${version}" >&2
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
             exit 1
           fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
       - run: npm install
       - name: Tests (fixtures + paper corpus)
         run: npm test
       - name: Real-world eval
         run: npm run eval:real
-      - name: Package contents
-        run: npm pack --dry-run
-      - name: Publish with provenance
-        run: npm publish --provenance --access public
+      - name: HuggingFace eval
+        run: npm run eval:hf
+      - name: Pack
+        run: |
+          mkdir -p ../out/assets
+          npm pack --pack-destination ../out/assets
+          tarball="qfl-core-${VERSION}.tgz"
+          test -f "../out/assets/${tarball}"
+          tar -tzf "../out/assets/${tarball}"
+      - name: Checksums
+        working-directory: out/assets
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        working-directory: .
+        run: |
+          awk -v head="## [${VERSION}]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > out/changelog-section.md
+          if ! grep -q '[^[:space:]]' out/changelog-section.md; then
+            echo "::error::CHANGELOG.md has no section for ${VERSION}"
+            exit 1
+          fi
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          {
+            echo "## Install"
+            echo
+            echo '```bash'
+            echo "npm install ${base}/qfl-core-${VERSION}.tgz"
+            echo '```'
+            echo
+            echo "## Verify"
+            echo
+            echo "The tarball was built and tested by the [release workflow](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) from tag \`${GITHUB_REF_NAME}\` (commit \`${GITHUB_SHA}\`)."
+            echo
+            echo '```bash'
+            echo "sha256sum -c SHA256SUMS"
+            echo "gh attestation verify qfl-core-${VERSION}.tgz --repo ${GITHUB_REPOSITORY}"
+            echo '```'
+            echo
+            cat out/changelog-section.md
+          } > out/notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            out/assets/
+            out/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its assets
+      id-token: write # sign the build provenance attestation
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: out
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/assets/qfl-core-*.tgz
+      - name: Create release
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp "$BUNDLE" "out/assets/qfl-core-${version}.tgz.sigstore.json"
+          prerelease=""
+          case "$version" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" out/assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "QFL ${GITHUB_REF_NAME}" \
+            --notes-file out/notes.md \
+            $prerelease

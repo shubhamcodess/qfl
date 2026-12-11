@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml"><img src="https://github.com/shubhamcodess/qfl/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/shubhamcodess/qfl/releases/latest"><img src="https://img.shields.io/github/v/release/shubhamcodess/qfl?style=flat-square&label=release&color=2563eb" alt="Latest GitHub release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="MIT license"></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A520-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer"></a>
   <a href="SPEC.md"><img src="https://img.shields.io/badge/digest%20spec-v0.2-0d9488?style=flat-square" alt="Digest specification v0.2"></a>
@@ -52,21 +53,16 @@ In [the paper behind QFL](docs/RESEARCH.md), two small models in plain code mode
 
 ## Install
 
+QFL 1.0.0 is out as a [GitHub release](https://github.com/shubhamcodess/qfl/releases/tag/v1.0.0). Install the package tarball attached to it:
+
 ```bash
-npm install @qfl/core
+npm install https://github.com/shubhamcodess/qfl/releases/download/v1.0.0/qfl-core-1.0.0.tgz
 ```
 
+The tarball is built, tested and attested by [the release workflow](.github/workflows/release.yml) from the `v1.0.0` tag. To check it, download it with `SHA256SUMS` from the release page and run `sha256sum -c SHA256SUMS`, or run `gh attestation verify qfl-core-1.0.0.tgz --repo shubhamcodess/qfl`. [All releases](https://github.com/shubhamcodess/qfl/releases) are listed on GitHub.
+
 > [!IMPORTANT]
-> `@qfl/core` is **not on npm yet**, so the command above fails today. Don't install a package under that name from anywhere other than a release of this repository. Until the first release, build it from source:
->
-> ```bash
-> git clone https://github.com/shubhamcodess/qfl && cd qfl/ts
-> npm install && npm run build && npm pack
-> # then, in your project:
-> npm install /path/to/qfl/ts/qfl-core-0.1.0.tgz
-> ```
->
-> Releases are published from [the release workflow](.github/workflows/release.yml) with npm provenance. See [docs/RELEASING.md](docs/RELEASING.md).
+> `@qfl/core` is **not on npm yet**, so `npm install @qfl/core` fails today. Don't install a package under that name from anywhere other than this repository's releases. Once it is published, `npm install @qfl/core` will work and this note will go. See [docs/RELEASING.md](docs/RELEASING.md).
 
 QFL is an ESM package for Node.js 20 or newer, written in TypeScript with types included.
 

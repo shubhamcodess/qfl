@@ -15,13 +15,18 @@ For each tool name, a declaration:
 | key | meaning |
 |---|---|
 | `id` | item field that uniquely identifies a row (default `id`) |
-| `fields` | `{name: {"type": "str"|"num"|"int"|"bool", "enum": [...]}}` |
-| `filters` | argument names echoed in the call label |
+| `fields` | `{name: {"type": "str"|"num"|"int"|"bool"|"any", "enum": [...]}}` |
+| `filters` | argument names echoed in the call label (§2.1) |
+| `filterValues` | optional `{filter: [values]}`: values safe to show verbatim in the label (§2.1) |
 | `envelope` | response keys that are expected (default `items, page, has_more, total_count`) |
 
 Type rules: `num` is any JSON number (booleans excluded); `int` is an integer
-(booleans excluded); `str` is a string; `bool` is a boolean. A field with no
-declared type accepts anything.
+(booleans excluded); `str` is a string; `bool` is a boolean. `any`, or no
+declared type, accepts anything.
+
+Schema keys, field names and filter names are looked up as *own* properties
+only. A field or tool named `constructor`, `toString` or `__proto__` is an
+ordinary name and must not match anything inherited from the host language.
 
 ### 1.2 Observed calls
 
@@ -38,10 +43,9 @@ Implementations may apply a response adapter first. The MCP adapter inspects a
 
 Calls are grouped by `(tool, label)` where
 
-    label = ", ".join(f"{f}={repr(args[f])}" for f in schema.filters if args[f] is not None)
+    label = ", ".join(f"{f}={label_value(f, args[f])}" for f in schema.filters if args[f] is not None)
 
-`repr` is the *Python* repr of the value (e.g. `'unpaid'`), because the format
-was defined by the reference implementation. Per group keep: call count, set of ids seen,
+with `label_value` as defined in §2.1. Per group keep: call count, set of ids seen,
 duplicate-id count, last integer `total_count` seen, `{page: has_more}`, and
 counters for missing / null / wrong-type fields, enum violations per field, and
 undeclared item and envelope field names.
@@ -54,6 +58,24 @@ already seen; for each declared field, classify it as missing, null, wrong type
 
 For each failed call, count a failure against the requested page
 (`args.page or 1`). Count pending calls.
+
+### 2.1 Call labels
+
+Filter arguments are chosen by the script, and a script often copies them from an
+earlier tool's output. Showing them verbatim would let a tool's text reach the
+digest through the label. So `label_value(f, v)` is:
+
+1. `repr(v)` (the *Python* repr, e.g. `'unpaid'`, `None`, `True`) when `v` is
+   null, a number or a boolean;
+2. `repr(v)` when `v` is listed in the schema's `filterValues[f]`;
+3. `repr(v)` when `v` is a string matching `^[A-Za-z0-9_.-]{1,32}$`;
+4. otherwise `opaque(v)` (§4).
+
+Page numbers in anomaly lines follow the same idea: a page that is an integer,
+or a string of up to nine digits, is printed as a number; anything else is
+printed as `opaque(page)`. Pages sort numerically, then other keys after them.
+
+### 2.2 Notes
 
 A guard error (non-object response, non-object item, uninspectable result) is
 recorded as a note and never raised. Notes are drawn from a fixed set written by
@@ -96,8 +118,16 @@ Tool-supplied text is never shown here; it appears as <opaque #hash, N chars>.
 
 `str(x)` follows Python's `str` for the values that can occur (strings,
 integers, booleans, `None`/null, JSON objects as Python would render them);
-`src/pythonStr.ts` implements this compatibility layer. Tool-supplied text never
-appears verbatim.
+`src/pythonStr.ts` implements this compatibility layer. `len` counts Unicode
+code points, as Python does, so `"\U0001F600"` is 1 char, not 2. Tool-supplied
+text never appears verbatim.
+
+Rendering never raises. Values Python's `str` would loop on render the repeated
+container as `[...]` or `{...}`; nesting deeper than 64 levels renders the same way;
+big integers render as their decimal digits; a value that cannot be rendered at
+all becomes `<unrenderable value>` before hashing. If a whole group cannot be
+rendered, the digest shows `! {tool}: guard note: the guard could not render
+this group` in its place and carries on.
 
 ## 5. Conformance
 

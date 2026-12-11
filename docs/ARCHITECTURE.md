@@ -55,7 +55,10 @@ qfl's renderer uses these rules:
 
 - Only field names from the **caller-provided schema** can appear verbatim.
 - Tool-supplied names and values become `<opaque #hash, N chars>`.
-- Aggregate counts, declared IDs, page numbers, and schema labels remain readable.
+- Filter values in the call label are chosen by the script, which often copies them from an earlier tool's output. They are shown only when they are numbers, booleans, null, short identifier-like strings, or values the schema lists in `filterValues`; anything else becomes an opaque token (SPEC §2.1).
+- Aggregate counts, declared IDs, integer page numbers, and schema labels remain readable.
+- Schema lookups use own properties only, so a field named `constructor` or `__proto__` is checked like any other.
+- Rendering never throws: circular, BigInt, very deep or hostile values are rendered safely, and a group that still cannot be rendered is replaced by a fixed note.
 - A guard inspection failure becomes a safe note rather than an exception passed into the tool call.
 
 The wire format and opaque encoding algorithm are specified in [SPEC.md](../SPEC.md).

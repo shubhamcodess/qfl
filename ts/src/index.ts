@@ -1,5 +1,5 @@
 export {
-  DigestGuard, NOTES, isKnownNote,
+  DigestGuard, NOTES, isKnownNote, labelValue,
   type Stats, type GroupStats, type ToolFn, type ToolArgs, type ResponseAdapter, type GuardOptions,
 } from "./guard.js";
 export { renderDigest, opaque, HEADER, SUBHEAD } from "./render.js";
